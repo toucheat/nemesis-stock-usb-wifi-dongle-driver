@@ -1,0 +1,25 @@
+[nemesis]
+; Modified by toucheat on 2026-12-31 from neev-c5g BlackR 0.1.14 under GPL-2.0-only
+version=1.1
+id=toucheat.wifi.dongle.driver
+name=NEMESIS Stock USB Wi-Fi Dongle Driver
+type=service,application
+package-version=1.0.8
+short-desc="USB Wi-Fi for wireless projection on Korean Gen5W systems."
+detailed-desc="Created by toucheat. Supports RTL8812BU, RTL8822BU, RTL8812AU, RTL8831BU and RTL8851BU on Korean Gen5W. Connect the adapter and restart the head unit. After unplugging the adapter, Android Auto may need a head unit restart. Select Launch to export logs."
+os="*.KOR.*"
+models="*_kr"
+preinstall=scripts/preinstall.sh
+preuninstall=scripts/preun.sh
+
+[app.0]
+kind=sh
+path=bin/diag.sh
+uid=root
+
+[service.0]
+name=dongle
+kind=sh
+path=svc/dongle.sh
+uid=root
+mode=restart

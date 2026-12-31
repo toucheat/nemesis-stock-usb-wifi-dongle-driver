@@ -1,0 +1,11 @@
+USB Wi-Fi drivers by Realtek Semiconductor Corp., GPL-2.0 (LICENSE-GPL-2.0.txt), built by neev-c5g for the
+Gen5W tcc803x kernel 3.18.24-tcc with the changes in the patches folder of the source release.
+
+88x2bu.ko  RTL8812BU / RTL8822BU  source: https://github.com/cilynx/rtl88x2bu  fc158d1f71b9e5dfcd1fccaf4d28725b65086e3b
+8812au.ko  RTL8812AU              source: https://github.com/morrownr/8812au-20210820  4722250273e4316daf9d8688e9916ea94c36a5ff
+8851bu.ko  RTL8831BU / RTL8851BU  source: https://github.com/fofajardo/rtl8851bu  9e37e7a1101316a05d5daede91549ea779b64539
+
+SHA-256
+d6ae2ef4ce9489c6dea436534301fefc3874d4d0c4e86d22a108ce585967769a  8812au.ko
+4e665ab018ec16956fc370bfeb9a78461e9ed4fa1bae331a66034afc3cb5f28c  8851bu.ko
+e8266ddbf582c5e0a4117d202f00a892af373f975f4b66ae8f559a9e3fb492b8  88x2bu.ko

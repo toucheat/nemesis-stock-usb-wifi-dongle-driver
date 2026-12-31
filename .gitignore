@@ -1,0 +1,11 @@
+/dist/
+/vendor/
+__pycache__/
+*.pyc
+*.zip
+*.jar
+*.ko
+*.log
+wifi-now*.txt
+aa-phone
+.DS_Store
