@@ -7,7 +7,7 @@ read -r kernel 2>/dev/null < /proc/sys/kernel/osrelease || kernel=$(uname -r)
 # The installer starts services immediately. Avoid starting insmod during
 # installation while the user is swapping USB devices and about to restart.
 umask 077
-mark=/dev/.toucheat.wifi.dongle.driver.109-install
+mark=/dev/.toucheat.wifi.dongle.driver.1010-install
 if [ ! -e /sys/module/8851bu/initstate ] && [ ! -e /sys/module/8812au/initstate ] && [ ! -e /sys/module/88x2bu/initstate ]; then
   read -r boot < /proc/sys/kernel/random/boot_id && [ -n "$boot" ] && echo "$boot" > "$mark"
 fi

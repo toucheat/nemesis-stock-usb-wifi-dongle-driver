@@ -1,12 +1,12 @@
 # Attribution and changes
 
-**1.0.9 · 2026-12-31 · toucheat**
+**1.0.10 · 2026-12-31 · toucheat**
 
 This independent adaptation of [neev-c5g's BlackR 0.1.14](https://github.com/neev-c5g/usb-wifi-dongle-for-5w/releases/tag/v0.1.14) is distributed under [GPL-2.0-only](LICENSE), without warranty. Original copyrights remain with their holders.
 
 The service retains upstream USB detection, the Android accessory guard and kernel module handling. Changes cover stock Android hotspot integration, startup assistance, package metadata, installation and removal, and manual diagnostics. The experimental reconnect helpers from 1.0.6 and 1.0.7 are excluded.
 
-Version 1.0.9 removes the firmware and model region filters and the fixed country parameter for 8851bu. Kernel and platform checks remain in place.
+Version 1.0.10 sets the 8851bu country parameter to KR only for KOR firmware. Other and unknown regions retain the driver default. The installer remains open to all regions. Kernel and platform checks remain in place.
 
 ## External build inputs
 

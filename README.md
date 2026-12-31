@@ -1,10 +1,10 @@
 # NEMESIS Stock USB Wi-Fi Dongle Driver
 
-**v1.0.9 · toucheat · [GPL-2.0-only](LICENSE)**
+**v1.0.10 · toucheat · [GPL-2.0-only](LICENSE)**
 
 Wi-Fi 모듈이 내장되지 않은 Gen5W 차량을 위한 USB Wi-Fi 동글 드라이버입니다. 지원되는 동글을 연결하고 xwtk의 [Enable Wireless Features](https://github.com/xwtk/wireless.projection)와 [Wireless CarPlay and Improved Android Auto](https://github.com/xwtk/projection.carplay-aa)를 함께 설치해 사용하세요.
 
-> **소스 배포판입니다.** GitHub의 Download ZIP은 차량 설치 파일이 아닙니다. 아래 빌드 절차로 만든 `-USB.zip`을 사용하세요.
+> **[최신 USB 설치 파일 다운로드](https://github.com/toucheat/nemesis-stock-usb-wifi-dongle-driver/releases/latest)** · 릴리스의 Assets에서 `-USB.zip`으로 끝나는 파일을 받으세요. GitHub의 Download ZIP은 소스 코드입니다.
 
 ## 호환 환경
 
@@ -20,10 +20,12 @@ Wi-Fi 모듈이 내장되지 않은 Gen5W 차량을 위한 USB Wi-Fi 동글 드�
 
 지역에 관계없이 설치를 시도할 수 있습니다. 기기와 동글에 따라 호환성이 달라지며, 해외 사양은 아직 실차 검증 전입니다. 1.0.8에서 무선 Android Auto 시작을 확인한 조합은 `0bda:b831`과 `8851bu`입니다. 다른 칩셋과 CarPlay는 별도 검증이 필요합니다.
 
+**1.0.10 변경 사항** · `8851bu`는 펌웨어 지역이 `KOR`이면 국가 코드를 `KR`로 지정합니다. 그 외 지역이나 지역을 확인할 수 없는 경우에는 드라이버 기본값을 사용합니다. 설정은 내비 재부팅 후 모듈이 로드될 때 적용됩니다.
+
 ## 설치와 사용
 
 1. 주차한 상태에서 진행하세요. 같은 패키지 ID는 업데이트할 수 있습니다. 다른 동글 드라이버를 사용 중이면 먼저 삭제하고 내비를 재부팅하세요.
-2. FAT32 USB 최상위에 `NEMESIS-Stock-USB-WiFi-Dongle-Driver-1.0.9-USB.zip`을 풉니다. `NEMESIS.data`와 `packages/`가 바로 보여야 합니다. 안쪽 ZIP은 그대로 둡니다.
+2. FAT32 USB 최상위에 `NEMESIS-Stock-USB-WiFi-Dongle-Driver-1.0.10-USB.zip`을 풉니다. `NEMESIS.data`와 `packages/`가 바로 보여야 합니다. 안쪽 ZIP은 그대로 둡니다.
 3. USB로 설치한 뒤 설치 USB를 동글로 교체하고 내비를 재부팅합니다. 필요하면 폰 프로젝션 메뉴에서 휴대폰을 등록합니다.
 4. 삭제할 때는 NEMESIS에서 제거한 뒤 내비를 재부팅합니다.
 
@@ -49,8 +51,8 @@ python3 build.py /path/to/blackr.wifi.dongle-0.1.14.zip
 
 | 생성 경로 | 용도 |
 | --- | --- |
-| `dist/NEMESIS-Stock-USB-WiFi-Dongle-Driver-1.0.9-USB.zip` | USB 설치 |
-| `dist/toucheat.wifi.dongle.driver-1.0.9.zip` | NEMESIS 내부 패키지 |
+| `dist/NEMESIS-Stock-USB-WiFi-Dongle-Driver-1.0.10-USB.zip` | USB 설치 |
+| `dist/toucheat.wifi.dongle.driver-1.0.10.zip` | NEMESIS 내부 패키지 |
 
 Linux에서 아래 모의 테스트로 부팅, 재삽입 처리, USB 로그 보존을 확인할 수 있습니다.
 

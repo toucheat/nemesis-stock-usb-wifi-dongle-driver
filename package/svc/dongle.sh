@@ -1,7 +1,7 @@
 #!/system/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
 # Modified by toucheat on 2026-12-31 from neev-c5g BlackR 0.1.14 for stock hotspot support.
-# NEMESIS Stock USB Wi-Fi Dongle Driver 1.0.9
+# NEMESIS Stock USB Wi-Fi Dongle Driver 1.0.10
 # Package integration by toucheat. Android owns the hotspot and DHCP.
 # The USB guard keeps Android accessory requests away from supported adapters.
 export PATH=/sbin:/vendor/bin:/system/sbin:/system/bin:/system/xbin
@@ -277,7 +277,20 @@ load() {
   sync   # the marker is for a kernel that dies in insmod: /data itself writes only every 5 s
   log "driver: insmod $MOD ifname=$IFN (dongle $DID, bus $DBUS)"
   set -- "ifname=$IFN" "if2name=wlx%d"
-  # Leave regulatory settings to the device and driver.
+  # NEMESIS reads the firmware ID from ro.build.product (model.region.build).
+  if [ "$MOD" = 8851bu ]; then
+    _product=$(getprop ro.build.product 2>/dev/null) || _product=
+    case "$_product" in
+      ""|.*|*[!A-Za-z0-9._-]*) _region= ;;
+      *) _region=${_product#*.} ;;
+    esac
+    case "$_region" in
+      KOR.?*)
+        set -- "$@" rtw_country_code=KR
+        log "driver: 8851bu country=KR" ;;
+      *) log "driver: 8851bu country=default" ;;
+    esac
+  fi
   ( insmod "$DRV" "$@" > "$ST/insmod.out" 2>&1
     _exit=$?
     if echo "$_exit" > "$ST/rc.tmp" && mv "$ST/rc.tmp" "$ST/rc"; then
@@ -494,7 +507,7 @@ nap() {
 boot_policy() {
   SKIP=0
   rm -f "$ST/notice"
-  rd "/dev/.$ID.109-install"
+  rd "/dev/.$ID.1010-install"
   if [ "$_r" = "$BID" ] && [ "$BID" != none ] && ! loaded_mod; then
     SKIP=1
     echo "Installation complete. Connect the Wi-Fi adapter and restart the head unit." > "$ST/notice"
@@ -520,7 +533,7 @@ main() {
   echo "waiting for a wireless AA session" > "$ST/startup.txt"
   pick "$MOD"
   rm -f "$ST/wifi-last.txt" "$ST/wifi-active.txt" "$ST/wifi-now.txt"
-  log "toucheat 1.0.9 starting on $IFN"
+  log "toucheat 1.0.10 starting on $IFN"
   trap 'exit 0' TERM
   case "$(getprop ro.board.platform 2>/dev/null)" in
     tcc803x) ;;

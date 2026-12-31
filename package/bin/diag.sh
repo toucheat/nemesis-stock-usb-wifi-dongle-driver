@@ -6,7 +6,7 @@ ID=toucheat.wifi.dongle.driver
 ST=/data/local/tmp/$ID
 umask 077
 status() {
-  echo "NEMESIS Stock USB Wi-Fi Dongle Driver 1.0.9"
+  echo "NEMESIS Stock USB Wi-Fi Dongle Driver 1.0.10"
   echo "Created by toucheat"
   echo "$(date)"
   read -r kernel 2>/dev/null < /proc/sys/kernel/osrelease || kernel=unknown
