@@ -9,6 +9,7 @@ Wi-Fi 모듈이 내장되지 않은 Gen5W 차량을 위한 USB Wi-Fi 동글 드�
 ## 호환 환경
 
 - Wi-Fi 모듈이 내장되지 않은 Gen5W 차량
+- **지원 동글 예시** · ipTIME AX900mini (RTL8831BU), A3000mini (RTL8812BU) 등
 - 패키지 ID `toucheat.wifi.dongle.driver`
 
 | Realtek 칩셋 | 모듈 |
