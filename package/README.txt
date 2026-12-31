@@ -1,18 +1,18 @@
 NEMESIS Stock USB Wi-Fi Dongle Driver
-Version 1.0.8  /  Created by toucheat
+Version 1.0.9  /  Created by toucheat
 
 This package adds a supported USB adapter as wlan0. Android manages the
 hotspot and assigns IP addresses. The driver loads at startup and uses
 the NemAp helper from Enable Wireless Features when available.
 
 Compatibility
-Korean Gen5W with tcc803x and kernel 3.18.24-tcc, for use in Korea.
+Gen5W vehicles without built-in Wi-Fi. Hardware and firmware compatibility
+checks still apply. Availability of Wi-Fi channels varies by region.
 Supported Realtek families include RTL8812BU, RTL8822BU, RTL8812AU,
 RTL8831BU and RTL8851BU. Detection also depends on the USB device ID.
 Use a system without an existing wlan0. Wireless projection requires
 compatible phone projection software. The tested setup used Enable
 Wireless Features and Wireless CarPlay and Improved Android Auto.
-Keep Projection Network on Auto or Built-in.
 
 Installation
 1. Park the vehicle. Update an existing toucheat.wifi.dongle.driver

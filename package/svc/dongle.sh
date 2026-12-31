@@ -1,7 +1,7 @@
 #!/system/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
 # Modified by toucheat on 2026-12-31 from neev-c5g BlackR 0.1.14 for stock hotspot support.
-# NEMESIS Stock USB Wi-Fi Dongle Driver 1.0.8
+# NEMESIS Stock USB Wi-Fi Dongle Driver 1.0.9
 # Package integration by toucheat. Android owns the hotspot and DHCP.
 # The USB guard keeps Android accessory requests away from supported adapters.
 export PATH=/sbin:/vendor/bin:/system/sbin:/system/bin:/system/xbin
@@ -277,10 +277,7 @@ load() {
   sync   # the marker is for a kernel that dies in insmod: /data itself writes only every 5 s
   log "driver: insmod $MOD ifname=$IFN (dongle $DID, bus $DBUS)"
   set -- "ifname=$IFN" "if2name=wlx%d"
-  if [ "$MOD" = 8851bu ]; then
-    set -- "$@" rtw_country_code=KR
-    log "driver: 8851bu country=KR"
-  fi
+  # Leave regulatory settings to the device and driver.
   ( insmod "$DRV" "$@" > "$ST/insmod.out" 2>&1
     _exit=$?
     if echo "$_exit" > "$ST/rc.tmp" && mv "$ST/rc.tmp" "$ST/rc"; then
@@ -497,7 +494,7 @@ nap() {
 boot_policy() {
   SKIP=0
   rm -f "$ST/notice"
-  rd "/dev/.$ID.108-install"
+  rd "/dev/.$ID.109-install"
   if [ "$_r" = "$BID" ] && [ "$BID" != none ] && ! loaded_mod; then
     SKIP=1
     echo "Installation complete. Connect the Wi-Fi adapter and restart the head unit." > "$ST/notice"
@@ -523,7 +520,7 @@ main() {
   echo "waiting for a wireless AA session" > "$ST/startup.txt"
   pick "$MOD"
   rm -f "$ST/wifi-last.txt" "$ST/wifi-active.txt" "$ST/wifi-now.txt"
-  log "toucheat 1.0.8 starting on $IFN"
+  log "toucheat 1.0.9 starting on $IFN"
   trap 'exit 0' TERM
   case "$(getprop ro.board.platform 2>/dev/null)" in
     tcc803x) ;;
