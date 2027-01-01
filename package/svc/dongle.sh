@@ -1,8 +1,8 @@
 #!/system/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
-# Updated by toucheat on 2027-01-01 for 1.0.18 with on-demand diagnostics.
+# Updated by toucheat on 2027-01-01 for 1.0.19 with on-demand diagnostics.
 # Modified by toucheat on 2026-12-31 from neev-c5g BlackR 0.1.14 for stock hotspot support.
-# NEMESIS Stock USB Wi-Fi Dongle Driver 1.0.18
+# NEMESIS Stock USB Wi-Fi Dongle Driver 1.0.19
 # Package integration by toucheat. Android owns the hotspot and DHCP.
 # The USB guard keeps Android accessory requests away from supported adapters.
 export PATH=/sbin:/vendor/bin:/system/sbin:/system/bin:/system/xbin
@@ -40,7 +40,7 @@ mod_of() {
   return 1
 }
 is_id() { [ "$1" = $CDID ] || mod_of "$1"; }   # for the AOA guard: ours, as a disc too
-pick() { MOD=$1; DRV=$DRVD/$1.ko; }
+pick() { MOD=$1; }
 loaded_mod() { for _m in $MODS; do has_mod $_m && { pick $_m; return 0; }; done; return 1; }
 
 find_dongle() {
@@ -228,19 +228,14 @@ say() { am broadcast -a com.hkmc.intent.action.TOAST -e com.hkmc.intent.extra.TO
 untry() { rm -f $ST/try; sync & }
 
 load() {
-  pick $DNEED
-  if [ "$board" = tcc803x ]; then
-    case "$MOD" in
-      8851bu|88x2bu) DRV="$DRVD/${MOD}_tcc803x.ko"
-        log "driver: selected ${DRV##*/} for $board" ;;
-    esac
-  elif [ "$board" = tcc897x ]; then
-    case "$MOD" in
-      8851bu|88x2bu) DRV="$DRVD/${MOD}_tcc897x.ko" ;;
-      *) log "driver: no TCC897x module for $MOD ($DID)"; return 1 ;;
-    esac
-    log "driver: selected ${DRV##*/} for $board"
-  fi
+  pick "$DNEED"
+  case "$board:$MOD" in
+    tcc803x:8812au) DRV="$DRVD/8812au.ko" ;;
+    tcc803x:8851bu|tcc803x:88x2bu|tcc897x:8851bu|tcc897x:88x2bu)
+      DRV="$DRVD/${MOD}_${board}.ko" ;;
+    *) log "driver: no compatible module for board=${board:-unknown} module=$MOD ($DID)"; return 1 ;;
+  esac
+  log "driver: selected ${DRV##*/} for $board"
   if [ ! -s $DRV ]; then log "driver: $DRV missing"; return 1; fi
   if [ -e $NET/$IFN ]; then log "driver: $IFN already exists (another driver has it), dongle not loaded this boot"; return 1; fi
   rm -f "$ST/rc" "$ST/rc.tmp"
@@ -371,7 +366,7 @@ nap() {
 boot_policy() {
   SKIP=0
   rm -f "$ST/notice"
-  rd "/dev/.$ID.1018-install"
+  rd "/dev/.$ID.1019-install"
   if [ "$_r" = "$BID" ] && [ "$BID" != none ] && ! loaded_mod; then
     SKIP=1
     echo "Installation complete. Connect the Wi-Fi adapter and restart the head unit." > "$ST/notice"
@@ -396,6 +391,11 @@ check_target() {
   read -r kernel < "$1/sys/kernel/osrelease" || kernel=$(uname -r 2>/dev/null)
   machine=$(uname -m 2>/dev/null) || machine=
   board=$(getprop ro.board.platform 2>/dev/null) || board=
+  case "$board" in
+    tcc803x|tcc897x) ;;
+    '') problem="Driver load skipped: ro.board.platform is empty or unreadable."; return 1 ;;
+    *) problem="Driver load skipped: unsupported ro.board.platform=$board. Expected tcc803x or tcc897x."; return 1 ;;
+  esac
   if [ "$kernel" != 3.18.24-tcc ]; then
     problem="Unsupported kernel $kernel. Requires 3.18.24-tcc."
     return 1
@@ -420,7 +420,7 @@ main() {
   [ ! -L "$ST" ] && mkdir -p "$ST" && chmod 700 "$ST" || exit 1
   bid
   pick "$MOD"
-  log "toucheat 1.0.18 starting on $IFN"
+  log "toucheat 1.0.19 starting on $IFN"
   trap 'exit 0' TERM
   if ! check_target "$PROC"; then
     echo "$problem" > "$ST/notice"

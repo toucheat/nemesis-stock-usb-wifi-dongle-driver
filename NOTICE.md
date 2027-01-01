@@ -1,6 +1,6 @@
 # Attribution and changes
 
-**1.0.18 · 2027-01-01 · toucheat**
+**1.0.19 · 2027-01-01 · toucheat**
 
 This independent adaptation of [neev-c5g's BlackR 0.1.14](https://github.com/neev-c5g/usb-wifi-dongle-for-5w/releases/tag/v0.1.14) is distributed under [GPL-2.0-only](LICENSE), without warranty. Original copyrights remain with their holders.
 
@@ -14,7 +14,9 @@ Version 1.0.15 checks kernel release and architecture during installation and st
 
 Version 1.0.17 selects unmodified 8851bu and 88x2bu modules from [Korea Projection 1.8.2](https://github.com/StopDragon/korea-projection/releases/tag/v1.8.2) for TCC897x. Only their filenames change. RTL8812AU is supported only on TCC803x. See [module hashes](package/drv/KP-NOTICE.txt) and [StopDragon's corresponding sources and build instructions](https://github.com/StopDragon/korea-projection/tree/v1.8.2/third-party).
 
-Version 1.0.18 also selects Korea Projection 1.8.2's unmodified tcc803x-a builds of 8851bu and 88x2bu on TCC803x. The 8812au module and cdout remain from BlackR. The original BlackR module paths remain available for unrecognized boards. Realtek Semiconductor Corp. is the original wireless driver author. See the two notices below for the packaged builds.
+Version 1.0.18 also selects Korea Projection 1.8.2's unmodified tcc803x-a builds of 8851bu and 88x2bu on TCC803x. The 8812au module and cdout remain from BlackR. Realtek Semiconductor Corp. is the original wireless driver author. See the two notices below for the packaged builds.
+
+Version 1.0.19 removes the two generic BlackR fallback modules. Only tcc803x and tcc897x may start the USB guard and load drivers. An empty, unreadable or unsupported platform is logged and reported by Launch. All five remaining modules are unchanged from 1.0.18.
 
 ## External build inputs
 

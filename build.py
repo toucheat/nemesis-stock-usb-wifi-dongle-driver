@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "package"
 OUT = ROOT / "dist"
 ID = "toucheat.wifi.dongle.driver"
-VERSION = "1.0.18"
+VERSION = "1.0.19"
 CDOUT = "a6395baa0f41438f52e70b4f96411a3f6ed93b38393b38c206a5eec3f968251d"
 
 
@@ -38,7 +38,7 @@ def build(path,kp):
         if line.endswith(".ko"):
             digest, name = line.split()
             hashes["drv/" + name] = digest
-    if set(hashes) != {"bin/cdout", "drv/8812au.ko", "drv/88x2bu.ko", "drv/8851bu.ko"}:
+    if set(hashes) != {"bin/cdout", "drv/8812au.ko"}:
         raise ValueError("Unexpected driver list")
     with ZipFile(path) as z:
         for name, digest in hashes.items():

@@ -9,7 +9,7 @@ uname(){ echo armv7l; }
 echo 22 > "$PROC/uptime";echo first > "$PROC/sys/kernel/random/boot_id"
 echo 0bda > "$USB_SYS/4-1/idVendor";echo b831 > "$USB_SYS/4-1/idProduct";echo 4 > "$USB_SYS/4-1/busnum";echo 3 > "$USB_SYS/4-1/devnum"
 touch "$T/helpers/nemap.jar" "$PROC/net/arp" "$PROC/net/route"
-sed -e "s@/data/nemesis/apps/wireless.projection/bin/nemap.jar@$T/helpers/nemap.jar@g;s@/dev/\.\$ID.1018-install@$T/dev/.\$ID.1018-install@g" package/svc/dongle.sh > "$T/mock"
+sed -e "s@/data/nemesis/apps/wireless.projection/bin/nemap.jar@$T/helpers/nemap.jar@g;s@/dev/\.\$ID.1019-install@$T/dev/.\$ID.1019-install@g" package/svc/dongle.sh > "$T/mock"
 orig=$PATH; . "$T/mock";export PATH=$orig
 fail(){ echo FAIL "$1";exit 1; }
 sync(){ :; }
@@ -31,7 +31,17 @@ echo placeholder > "$ST/aa-phone"
 sed -n '/^ST=/,/^fi$/p' package/scripts/preinstall.sh | sed "s@^ST=.*@ST=$ST@" > "$T/cleanup"
 echo old > "$ST/aa-boot"
 . "$T/cleanup"
-echo first > "$T/dev/.$ID.1018-install"
+# Even stale files from a previous version must never be selected.
+for TEST_BOARD in '' alternate tcc803x-extra; do
+  ( sleep(){ exit 0; }; guard(){ touch "$T/unwanted"; }; main ) > "$T/skipped"
+  [ ! -e "$T/unwanted" ] && [ ! -e "$T/args" ] && [ ! -e "$T/calls" ] || fail platform
+  grep -Fq 'driver: Driver load skipped:' "$T/skipped" || fail log
+  grep -Fq "ro.board.platform${TEST_BOARD:+=$TEST_BOARD}" "$ST/notice" || fail notice
+  ( board=$TEST_BOARD; DNEED=8851bu; load ) && fail stale
+done
+echo 'PASS missing and unsupported platforms'
+TEST_BOARD=tcc803x
+echo first > "$T/dev/.$ID.1019-install"
 ( main )
 [ -e "$ST/notice" ] && [ ! -f "$T/args" ] || fail deferred
 echo second > "$PROC/sys/kernel/random/boot_id"
@@ -81,10 +91,7 @@ EXPECTED=8851bu_tcc803x
 echo dummy > "$DRVD/$EXPECTED.ko"
 echo b831 > "$USB_SYS/4-1/idProduct"
 check_country 'NEEV.KOR.S5W_M.V039.001.260902' ' rtw_country_code=KR'
-unset EXPECTED
-TEST_BOARD=alternate
 check_country 'AX1.EUR.S5W_L.001' ''
-TEST_BOARD=
 check_country 'AX1.USA.KOR.001' ''
 check_country 'AX1.KOR2.S5W_M' ''
 check_country 'AX1.KOR.' ''
@@ -143,6 +150,7 @@ BID=fourth;boot_policy;[ "$SKIP" = 0 ] || fail retry
 mkdir -p "$T/usb0/$ID-logs" "$T/logs/$ID"
 echo keep > "$T/usb0/NEMESIS.data";echo mine > "$T/usb0/$ID-logs/wifi-now.txt"
 echo "driver: test" > "$T/logs/$ID/a.log"
+cat "$T/skipped" >> "$T/logs/$ID/a.log"
 sed "s@/storage/usb@$T/usb@g;s@/data/nemesis/logs@$T/logs@g;s@ST=/data/local/tmp/\$ID@ST=$ST@g;s@^export PATH=.*@:@g;s@NET=/sys/class/net; PROC=/proc@NET=$NET; PROC=$PROC@g;s@/sys/module/@$SYSMOD/@g" package/bin/diag.sh > "$T/export"
 settings(){ :; }
 date(){ echo 20261231-160000; }
@@ -158,6 +166,7 @@ grep -q 'route=1 peer=1 tcp40515=connected ch=36 fw40515=present hostapd=1 dnsma
 mv "$NET/wlan0" "$T/off"
 ( . "$T/export" ) || fail export
 grep -q 'wlan0 absent' "$T/usb0/$ID-logs/"*-1/wifi-now.txt || fail offline
+grep -q 'unsupported ro.board.platform=tcc803x-extra' "$T/usb0/$ID-logs/"*-1/dongle.log || fail reason
 grep -q 'driver: test' "$T/usb0/$ID-logs/"*-1/dongle.log || fail history
 [ "$(cat "$T/usb0/NEMESIS.data")" = keep ] && [ "$(cat "$T/usb0/$ID-logs/wifi-now.txt")" = mine ] && [ "$(find "$T/usb0" -name dongle.log|wc -l)" = 2 ] || fail files
 rm -rf "$T"; echo PASS
