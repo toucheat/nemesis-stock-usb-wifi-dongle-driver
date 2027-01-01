@@ -12,12 +12,12 @@ getprop(){ echo "$BOARD"; }
 run(){
  ARCH=$1; BOARD=$2; echo "$3" > "$T/proc/sys/kernel/osrelease"
  echo "$4" > "$T/proc/cpuinfo"
- rm -f "$T/dev/.toucheat.wifi.dongle.driver.1017-install"
+ rm -f "$T/dev/.toucheat.wifi.dongle.driver.1018-install"
  a=fail; b=fail
  ( . "$T/install" ) > "$T/result" && a=pass
  check_target "$T/proc" && b=pass
  [ "$a/$b" = "$5/$5" ] || { cat "$T/result"; exit 1; }
- if [ "$a" = pass ];then grep -q boot "$T/dev/.toucheat.wifi.dongle.driver.1017-install";fi
+ if [ "$a" = pass ];then grep -q boot "$T/dev/.toucheat.wifi.dongle.driver.1018-install";fi
  echo "$ARCH $BOARD $3 $a/$b"
 }
 run armv7l tcc803x 3.18.24-tcc '' pass

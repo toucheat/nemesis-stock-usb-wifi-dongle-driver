@@ -9,7 +9,7 @@ uname(){ echo armv7l; }
 echo 22 > "$PROC/uptime";echo first > "$PROC/sys/kernel/random/boot_id"
 echo 0bda > "$USB_SYS/4-1/idVendor";echo b831 > "$USB_SYS/4-1/idProduct";echo 4 > "$USB_SYS/4-1/busnum";echo 3 > "$USB_SYS/4-1/devnum"
 touch "$T/helpers/nemap.jar" "$PROC/net/arp" "$PROC/net/route"
-sed -e "s@/data/nemesis/apps/wireless.projection/bin/nemap.jar@$T/helpers/nemap.jar@g;s@/dev/\.\$ID.1017-install@$T/dev/.\$ID.1017-install@g" package/svc/dongle.sh > "$T/mock"
+sed -e "s@/data/nemesis/apps/wireless.projection/bin/nemap.jar@$T/helpers/nemap.jar@g;s@/dev/\.\$ID.1018-install@$T/dev/.\$ID.1018-install@g" package/svc/dongle.sh > "$T/mock"
 orig=$PATH; . "$T/mock";export PATH=$orig
 fail(){ echo FAIL "$1";exit 1; }
 sync(){ :; }
@@ -31,7 +31,7 @@ echo placeholder > "$ST/aa-phone"
 sed -n '/^ST=/,/^fi$/p' package/scripts/preinstall.sh | sed "s@^ST=.*@ST=$ST@" > "$T/cleanup"
 echo old > "$ST/aa-boot"
 . "$T/cleanup"
-echo first > "$T/dev/.$ID.1017-install"
+echo first > "$T/dev/.$ID.1018-install"
 ( main )
 [ -e "$ST/notice" ] && [ ! -f "$T/args" ] || fail deferred
 echo second > "$PROC/sys/kernel/random/boot_id"
@@ -65,7 +65,23 @@ rm -f "$T/args"
 echo b831 > "$USB_SYS/4-1/idProduct"
 unset MOCKMOD EXPECTED
 TEST_BOARD=tcc803x
+for mod in 88x2bu 8812au; do
+  MOCKMOD=$mod
+  if [ "$mod" = 88x2bu ]; then
+    EXPECTED=88x2bu_tcc803x; echo b812 > "$USB_SYS/4-1/idProduct"
+  else
+    EXPECTED=8812au; echo 8812 > "$USB_SYS/4-1/idProduct"
+  fi
+  echo dummy > "$DRVD/$EXPECTED.ko"
+  check_country 'TEST.KOR.S5W_M.001' ''
+  rm -rf "$NET/wlan0" "$SYSMOD/$mod"
+done
+unset MOCKMOD
+EXPECTED=8851bu_tcc803x
+echo dummy > "$DRVD/$EXPECTED.ko"
+echo b831 > "$USB_SYS/4-1/idProduct"
 check_country 'NEEV.KOR.S5W_M.V039.001.260902' ' rtw_country_code=KR'
+unset EXPECTED
 TEST_BOARD=alternate
 check_country 'AX1.EUR.S5W_L.001' ''
 TEST_BOARD=

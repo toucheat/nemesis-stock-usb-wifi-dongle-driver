@@ -1,6 +1,6 @@
 # Attribution and changes
 
-**1.0.17 · 2027-01-01 · toucheat**
+**1.0.18 · 2027-01-01 · toucheat**
 
 This independent adaptation of [neev-c5g's BlackR 0.1.14](https://github.com/neev-c5g/usb-wifi-dongle-for-5w/releases/tag/v0.1.14) is distributed under [GPL-2.0-only](LICENSE), without warranty. Original copyrights remain with their holders.
 
@@ -14,7 +14,11 @@ Version 1.0.15 checks kernel release and architecture during installation and st
 
 Version 1.0.17 selects unmodified 8851bu and 88x2bu modules from [Korea Projection 1.8.2](https://github.com/StopDragon/korea-projection/releases/tag/v1.8.2) for TCC897x. Only their filenames change. RTL8812AU is supported only on TCC803x. See [module hashes](package/drv/KP-NOTICE.txt) and [StopDragon's corresponding sources and build instructions](https://github.com/StopDragon/korea-projection/tree/v1.8.2/third-party).
 
+Version 1.0.18 also selects Korea Projection 1.8.2's unmodified tcc803x-a builds of 8851bu and 88x2bu on TCC803x. The 8812au module and cdout remain from BlackR. The original BlackR module paths remain available for unrecognized boards. Realtek Semiconductor Corp. is the original wireless driver author. See the two notices below for the packaged builds.
+
 ## External build inputs
+
+[Korea Projection module hashes](package/drv/KP-NOTICE.txt) cover four platform-specific binaries. [StopDragon's source bundles](https://github.com/StopDragon/korea-projection/tree/v1.8.2/third-party) include the build instructions for both platforms.
 
 The file [package/drv/NOTICE.txt](package/drv/NOTICE.txt) preserves the Realtek module credits, source revisions and binary SHA-256 values from BlackR. Refer to [Gen5W patches](https://github.com/neev-c5g/usb-wifi-dongle-for-5w/tree/v0.1.14/drivers/patches) and [upstream tools](https://github.com/neev-c5g/usb-wifi-dongle-for-5w/tree/v0.1.14/tools) for the port. The upstream cdout binary used by the build has SHA-256 `a6395baa0f41438f52e70b4f96411a3f6ed93b38393b38c206a5eec3f968251d`.
 

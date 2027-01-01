@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "package"
 OUT = ROOT / "dist"
 ID = "toucheat.wifi.dongle.driver"
-VERSION = "1.0.17"
+VERSION = "1.0.18"
 CDOUT = "a6395baa0f41438f52e70b4f96411a3f6ed93b38393b38c206a5eec3f968251d"
 
 
@@ -52,13 +52,14 @@ def build(path,kp):
     with ZipFile(kp) as outer:
         inner_kp = outer.read("packages/korea.projection.zip")
     with ZipFile(io.BytesIO(inner_kp)) as z:
-        for mod in ("8851bu", "88x2bu"):
-            name = mod + "_tcc897x.ko"
-            data = z.read("drv/tcc897x/" + mod + ".ko")
-            expected = hashlib.sha256(data).hexdigest() + "  " + name
-            if expected not in files["drv/KP-NOTICE.txt"].decode().splitlines():
-                raise ValueError("Unexpected Korea Projection driver " + name)
-            files["drv/" + name] = data
+        for source, board in (("tcc803x-a", "tcc803x"), ("tcc897x", "tcc897x")):
+            for mod in ("8851bu", "88x2bu"):
+                name = f"{mod}_{board}.ko"
+                data = z.read(f"drv/{source}/{mod}.ko")
+                expected = hashlib.sha256(data).hexdigest() + "  " + name
+                if expected not in files["drv/KP-NOTICE.txt"].decode().splitlines():
+                    raise ValueError("Unexpected Korea Projection driver " + name)
+                files["drv/" + name] = data
     inner = archive(files)
     entry = f"packages/{ID}.zip"
     outer = archive({"NEMESIS.data": f"[nemesis]\nversion=1.0\ntype=install\npath={entry}\n".encode(),

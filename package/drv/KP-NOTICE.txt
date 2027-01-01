@@ -1,9 +1,11 @@
-TCC897x only. Source package: Korea Projection 1.8.2 (hello@stopdragon.kr).
+TCC803x and TCC897x. Source package: Korea Projection 1.8.2 (hello@stopdragon.kr).
 Realtek Semiconductor Corp. and contributors. Modules declare GPL.
-See LICENSE-GPL-2.0.txt. These two files are separate from BlackR's modules.
-Copied byte-for-byte from packages/korea.projection.zip, drv/tcc897x/.
+See LICENSE-GPL-2.0.txt. These four files are separate from BlackR's modules.
+Copied byte-for-byte from packages/korea.projection.zip, drv/tcc803x-a/ and drv/tcc897x/.
 Only the filenames inside this package have changed. No KP service included.
 
 SHA-256
+78f9ad7027053c9304824983afcbfa961ff29ceddf195fa5f68b73e55322ff25  8851bu_tcc803x.ko
+a6f90345d9adc0f3ea5f8c5b7c4b7e56aec911004ed2a4f891bd4f6f8485b2fd  88x2bu_tcc803x.ko
 ebace6056aa0ae3dbbbc12395473e7050bde8743c1f29df665518a4c081ae9b3  8851bu_tcc897x.ko
 572a18ea0e150fe04e3b81c651c20a683332cd080d83328f60116628e287ca91  88x2bu_tcc897x.ko
