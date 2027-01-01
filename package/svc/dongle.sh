@@ -1,8 +1,8 @@
 #!/system/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
-# Updated by toucheat on 2027-01-01 for 1.0.14 with on-demand diagnostics.
+# Updated by toucheat on 2027-01-01 for 1.0.15 with on-demand diagnostics.
 # Modified by toucheat on 2026-12-31 from neev-c5g BlackR 0.1.14 for stock hotspot support.
-# NEMESIS Stock USB Wi-Fi Dongle Driver 1.0.14
+# NEMESIS Stock USB Wi-Fi Dongle Driver 1.0.15
 # Package integration by toucheat. Android owns the hotspot and DHCP.
 # The USB guard keeps Android accessory requests away from supported adapters.
 export PATH=/sbin:/vendor/bin:/system/sbin:/system/bin:/system/xbin
@@ -359,7 +359,7 @@ nap() {
 boot_policy() {
   SKIP=0
   rm -f "$ST/notice"
-  rd "/dev/.$ID.1014-install"
+  rd "/dev/.$ID.1015-install"
   if [ "$_r" = "$BID" ] && [ "$BID" != none ] && ! loaded_mod; then
     SKIP=1
     echo "Installation complete. Connect the Wi-Fi adapter and restart the head unit." > "$ST/notice"
@@ -379,16 +379,43 @@ boot_policy() {
     untry
   fi
 }
+# The packaged modules are ARMv7, 3.18.24-tcc. Never force insmod.
+check_target() {
+  read -r kernel < "$1/sys/kernel/osrelease" || kernel=$(uname -r 2>/dev/null)
+  machine=$(uname -m 2>/dev/null) || machine=
+  board=$(getprop ro.board.platform 2>/dev/null) || board=
+  if [ "$kernel" != 3.18.24-tcc ]; then
+    problem="Unsupported kernel $kernel. Requires 3.18.24-tcc."
+    return 1
+  fi
+  case "$machine" in
+    armv7l|armv8l) return 0 ;;
+    ''|unknown)
+      # Older Android builds may ship without uname.
+      if [ -r "$1/cpuinfo" ]; then
+        while IFS= read -r line; do
+          case "$line" in
+            *"ARMv7 Processor"*|*"ARMv7-compatible processor"*) machine=ARMv7; return 0 ;;
+          esac
+        done < "$1/cpuinfo"
+      fi
+      [ "$board" = tcc803x ] && return 0 ;;
+  esac
+  problem="Unsupported kernel architecture ${machine:-unknown} (board ${board:-unknown}). Requires 32-bit ARMv7."
+  return 1
+}
 main() {
   [ ! -L "$ST" ] && mkdir -p "$ST" && chmod 700 "$ST" || exit 1
   bid
   pick "$MOD"
-  log "toucheat 1.0.14 starting on $IFN"
+  log "toucheat 1.0.15 starting on $IFN"
   trap 'exit 0' TERM
-  case "$(getprop ro.board.platform 2>/dev/null)" in
-    tcc803x) ;;
-    *) log "not a tcc803x head unit: this driver is built for tcc803x, idle"; while :; do sleep 3600; done ;;
-  esac
+  if ! check_target "$PROC"; then
+    echo "$problem" > "$ST/notice"
+    log "driver: $problem"
+    while :; do sleep 3600; done
+  fi
+  log "driver: kernel=$kernel arch=${machine:-unknown} board=${board:-unknown}"
   boot_policy
   until [ "$(getprop sys.boot_completed 2>/dev/null)" = 1 ]; do guard; sleep 1; done
   log "Android is up"

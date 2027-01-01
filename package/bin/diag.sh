@@ -1,6 +1,6 @@
 #!/system/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
-# Updated by toucheat on 2027-01-01 for 1.0.14 with on-demand diagnostics.
+# Updated by toucheat on 2027-01-01 for 1.0.15 with on-demand diagnostics.
 # Modified by toucheat on 2026-12-31 from neev-c5g BlackR 0.1.14 for stock hotspot support.
 export PATH=/sbin:/vendor/bin:/system/sbin:/system/bin:/system/xbin
 ID=toucheat.wifi.dongle.driver
@@ -48,11 +48,11 @@ xstatus() {
   echo "$_line"
 }
 status() {
-  echo "NEMESIS Stock USB Wi-Fi Dongle Driver 1.0.14"
+  echo "NEMESIS Stock USB Wi-Fi Dongle Driver 1.0.15"
   echo "Created by toucheat"
   echo "$(date)"
   read -r kernel 2>/dev/null < /proc/sys/kernel/osrelease || kernel=unknown
-  echo "Kernel $kernel | Platform $(getprop ro.board.platform)"
+  echo "Kernel $kernel | Arch $(uname -m 2>/dev/null || echo unknown) | Platform $(getprop ro.board.platform)"
   [ ! -s "$ST/notice" ] || cat "$ST/notice"
   [ ! -s "$ST/rc" ] || echo "Last insmod rc=$(cat "$ST/rc")"
   [ ! -s "$ST/try" ] || echo "Module load pending"

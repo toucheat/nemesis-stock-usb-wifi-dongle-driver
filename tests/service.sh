@@ -4,10 +4,12 @@ T=$(mktemp -d)
 export NET=$T/net SYSMOD=$T/module PROC=$T/proc USB_SYS=$T/usb ST=$T/state DRVD=$T/drv TOUCHEAT_TEST_LIB=1 USBFS=$T/usbfs GUARDF=$T/guard
 mkdir -p "$T/dev" "$ST" "$PROC"/{sys/kernel/random,net} "$USB_SYS"/{4-1,usb4} "$T/helpers"
 mkdir -p "$DRVD"; echo dummy > "$DRVD/8851bu.ko"
+echo 3.18.24-tcc > "$PROC/sys/kernel/osrelease"
+uname(){ echo armv7l; }
 echo 22 > "$PROC/uptime";echo first > "$PROC/sys/kernel/random/boot_id"
 echo 0bda > "$USB_SYS/4-1/idVendor";echo b831 > "$USB_SYS/4-1/idProduct";echo 4 > "$USB_SYS/4-1/busnum";echo 3 > "$USB_SYS/4-1/devnum"
 touch "$T/helpers/nemap.jar" "$PROC/net/arp" "$PROC/net/route"
-sed -e "s@/data/nemesis/apps/wireless.projection/bin/nemap.jar@$T/helpers/nemap.jar@g;s@/dev/\.\$ID.1014-install@$T/dev/.\$ID.1014-install@g" package/svc/dongle.sh > "$T/mock"
+sed -e "s@/data/nemesis/apps/wireless.projection/bin/nemap.jar@$T/helpers/nemap.jar@g;s@/dev/\.\$ID.1015-install@$T/dev/.\$ID.1015-install@g" package/svc/dongle.sh > "$T/mock"
 orig=$PATH; . "$T/mock";export PATH=$orig
 fail(){ echo FAIL "$1";exit 1; }
 sync(){ :; }
@@ -19,7 +21,7 @@ insmod(){
  echo 23 > "$NET/wlan0/ifindex"
 }
 ps(){ echo no_service; }
-getprop(){ case "$1" in wlan.driver.status) echo ok;;ro.build.product) echo "$TEST_PRODUCT"; return "${TEST_RC:-0}";;ro.board.platform) echo tcc803x;;sys.boot_completed) echo 1;;esac; }
+getprop(){ case "$1" in wlan.driver.status) echo ok;;ro.build.product) echo "$TEST_PRODUCT"; return "${TEST_RC:-0}";;ro.board.platform) echo "$TEST_BOARD";;sys.boot_completed) echo 1;;esac; }
 setprop(){ :; }
 say(){ :; }
 iptables(){ :; }
@@ -29,7 +31,7 @@ echo placeholder > "$ST/aa-phone"
 sed -n '/^ST=/,/^fi$/p' package/scripts/preinstall.sh | sed "s@^ST=.*@ST=$ST@" > "$T/cleanup"
 echo old > "$ST/aa-boot"
 . "$T/cleanup"
-echo first > "$T/dev/.$ID.1014-install"
+echo first > "$T/dev/.$ID.1015-install"
 ( main )
 [ -e "$ST/notice" ] && [ ! -f "$T/args" ] || fail deferred
 echo second > "$PROC/sys/kernel/random/boot_id"
@@ -43,8 +45,11 @@ check_country() {
   if grep -v 'NemAp up' "$T/calls"; then fail unexpected_helper; fi
   grep -q 'NemAp up'  "$T/calls" || fail boot
 }
+TEST_BOARD=tcc803x
 check_country 'NEEV.KOR.S5W_M.V039.001.260902' ' rtw_country_code=KR'
+TEST_BOARD=alternate
 check_country 'AX1.EUR.S5W_L.001' ''
+TEST_BOARD=
 check_country 'AX1.USA.KOR.001' ''
 check_country 'AX1.KOR2.S5W_M' ''
 check_country 'AX1.KOR.' ''

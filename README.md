@@ -1,6 +1,6 @@
 # NEMESIS Stock USB Wi-Fi Dongle Driver
 
-**v1.0.14 · toucheat · [GPL-2.0-only](LICENSE)**
+**v1.0.15 · toucheat · [GPL-2.0-only](LICENSE)**
 
 Wi-Fi 모듈이 내장되지 않은 Gen5W 차량을 위한 USB Wi-Fi 동글 드라이버입니다. 지원되는 동글을 연결하고 xwtk의 [Enable Wireless Features](https://github.com/xwtk/wireless.projection)와 [Wireless CarPlay and Improved Android Auto](https://github.com/xwtk/projection.carplay-aa)를 함께 설치해 사용하세요.
 
@@ -20,10 +20,13 @@ Wi-Fi 모듈이 내장되지 않은 Gen5W 차량을 위한 USB Wi-Fi 동글 드�
 
 지역에 관계없이 설치를 시도할 수 있습니다. 기기와 동글에 따라 호환성이 달라지며, 해외 사양은 아직 실차 검증 전입니다. 1.0.8에서 무선 Android Auto 시작을 확인한 조합은 `0bda:b831`과 `8851bu`입니다. 다른 칩셋과 CarPlay는 별도 검증이 필요합니다.
 
+기존 모듈은 `3.18.24-tcc`용 32비트 ARMv7 빌드입니다. 커널 버전과 아키텍처가 일치해도 기기별 커널 구성에 따라 모듈이 로드되지 않을 수 있습니다. 1.0.15는 모의 테스트를 통과했으며, 설치 오류가 보고된 차량의 실차 결과는 아직 확인되지 않았습니다.
+
 **펌웨어별 설정** · `8851bu`는 펌웨어 지역이 `KOR`이면 국가 코드를 `KR`로 지정합니다. 그 외 지역이나 지역을 확인할 수 없는 경우에는 드라이버 기본값을 사용합니다. 설정은 내비 재부팅 후 모듈이 로드될 때 적용됩니다.
 
 ## 1.0.10 이후 변경 사항
 
+- **1.0.15** · 설치 및 부팅 시 `ro.board.platform` 값이 `tcc803x`와 다르거나 비어 있어도 호환되는 기기에서 드라이버를 사용할 수 있도록 변경했습니다. Launch 진단에 커널 아키텍처를 추가했습니다.
 - **1.0.14** · 동글 초기화 시 드라이버 상태 설정에 실패하면 1초 간격으로 최대 두 번 더 시도합니다. 정상 설정 시 추가 대기가 없습니다. 동글을 기다리는 동안 불필요한 프로세스 조회를 생략하고, 핫스팟 상태 확인과 로그 기록에 같은 분석 결과를 사용합니다.
 - **1.0.13** · 드라이버 상태는 무선 인터페이스가 생성되거나 핫스팟을 시작할 때 확인합니다. TCP 연결, 라우팅, 방화벽, Wi-Fi 채널 등 상세 진단은 **Launch**를 선택할 때만 실행합니다.
 - **1.0.12** · NEMESIS 패키지 목록에 USB Wi-Fi 동글 아이콘을 추가했습니다.
@@ -34,7 +37,7 @@ USB 장치 변경 시와 60초마다 실행하는 AOA Guard 점검은 그대로 
 ## 설치와 사용
 
 1. 주차한 상태에서 진행하세요. 같은 패키지 ID는 업데이트할 수 있습니다. 다른 동글 드라이버를 사용 중이면 먼저 삭제하고 내비를 재부팅하세요.
-2. FAT32 USB 최상위에 `NEMESIS-Stock-USB-WiFi-Dongle-Driver-1.0.14-USB.zip`을 풉니다. `NEMESIS.data`와 `packages/`가 바로 보여야 합니다. 안쪽 ZIP은 그대로 둡니다.
+2. FAT32 USB 최상위에 `NEMESIS-Stock-USB-WiFi-Dongle-Driver-1.0.15-USB.zip`을 풉니다. `NEMESIS.data`와 `packages/`가 바로 보여야 합니다. 안쪽 ZIP은 그대로 둡니다.
 3. USB로 설치한 뒤 설치 USB를 동글로 교체하고 내비를 재부팅합니다. 필요하면 폰 프로젝션 메뉴에서 휴대폰을 등록합니다.
 4. 삭제할 때는 NEMESIS에서 제거한 뒤 내비를 재부팅합니다.
 
@@ -60,12 +63,13 @@ python3 build.py /path/to/blackr.wifi.dongle-0.1.14.zip
 
 | 생성 경로 | 용도 |
 | --- | --- |
-| `dist/NEMESIS-Stock-USB-WiFi-Dongle-Driver-1.0.14-USB.zip` | USB 설치 |
-| `dist/toucheat.wifi.dongle.driver-1.0.14.zip` | NEMESIS 내부 패키지 |
+| `dist/NEMESIS-Stock-USB-WiFi-Dongle-Driver-1.0.15-USB.zip` | USB 설치 |
+| `dist/toucheat.wifi.dongle.driver-1.0.15.zip` | NEMESIS 내부 패키지 |
 
 Linux에서 아래 모의 테스트로 부팅, 재삽입 처리, USB 로그 보존을 확인할 수 있습니다.
 
 ```sh
+bash tests/target.sh
 bash tests/service.sh
 ```
 
