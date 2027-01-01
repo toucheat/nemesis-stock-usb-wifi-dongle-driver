@@ -1,12 +1,54 @@
 #!/system/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
+# Updated by toucheat on 2027-01-01 for 1.0.14 with on-demand diagnostics.
 # Modified by toucheat on 2026-12-31 from neev-c5g BlackR 0.1.14 for stock hotspot support.
 export PATH=/sbin:/vendor/bin:/system/sbin:/system/bin:/system/xbin
 ID=toucheat.wifi.dongle.driver
 ST=/data/local/tmp/$ID
 umask 077
+IFN=wlan0; NET=/sys/class/net; PROC=/proc
+xstatus() {
+  _peer=0; _tcp=none; _route=0
+  if [ -d "$NET/$IFN" ]; then
+    while read -r _a _b _c _d _e _f; do
+      [ "$_f" = "$IFN" ] && [ "$_c" = 0x2 ] && _peer=1
+    done < "$PROC/net/arp"
+    while read -r _a _b _c; do
+      [ "$_a" = "$IFN" ] && [ "$_b" != 00000000 ] && _route=1
+    done < "$PROC/net/route"
+    for _tab in "$PROC/net/tcp" "$PROC/net/tcp6"; do
+      [ -r "$_tab" ] || continue
+      while read -r _a _b _c _d _e; do
+        case "$_d" in
+          01) case "$_b $_c" in *:9E43" "*|*" "*:9E43) _tcp=connected ;; esac ;;
+          0A) case "$_b" in *:9E43) [ "$_tcp" != none ] || _tcp=listen ;; esac ;;
+        esac
+      done < "$_tab"
+    done
+  fi
+  if [ -d "$NET/$IFN" ]; then
+    FWSTATE=unchecked
+    if rules=$(iptables -S NEM_WPP 2>/dev/null); then
+      FWSTATE=missing
+      case "$(echo "$rules" | grep 40515)" in *"-i $IFN "*) FWSTATE=present ;; esac
+    fi
+  else
+    FWSTATE=unchecked
+  fi
+  _ha=0; _dh=0; _channel=na
+  processes=$(ps 2>/dev/null)
+  case "$processes" in *hostapd*) _ha=1 ;; esac
+  case "$processes" in *dnsmasq*) _dh=1 ;; esac
+  RFI=$PROC/net/rtl$mod/$IFN/rf_info
+  if [ -r "$RFI" ]; then
+    read -r _r < "$RFI"; _rf=${_r#cur_ch=}; _rf=${_rf%%,*}
+    case "$_rf" in ''|*[!0-9]*) ;; *) _channel=$_rf ;; esac
+  fi
+  _line="mode=$IFN route=$_route peer=$_peer tcp40515=$_tcp ch=$_channel fw40515=$FWSTATE hostapd=$_ha dnsmasq=$_dh"
+  echo "$_line"
+}
 status() {
-  echo "NEMESIS Stock USB Wi-Fi Dongle Driver 1.0.10"
+  echo "NEMESIS Stock USB Wi-Fi Dongle Driver 1.0.14"
   echo "Created by toucheat"
   echo "$(date)"
   read -r kernel 2>/dev/null < /proc/sys/kernel/osrelease || kernel=unknown
@@ -17,28 +59,24 @@ status() {
   echo "Wi-Fi driver status $(getprop wlan.driver.status)"
   echo "Hotspot setting $(settings get global wifi_ap_on)"
   for mod in 8851bu 8812au 88x2bu; do
-    [ ! -e /sys/module/$mod/initstate ] || echo "Module loaded: $mod"
+    [ -e /sys/module/$mod/initstate ] || continue
+    echo "Module loaded: $mod"
+    break
   done
-  if [ -r "$ST/startup.txt" ]; then echo "Projection status"; cat "$ST/startup.txt"; fi
-  for slot in now active last; do
-    file=$ST/wifi-$slot.txt
-    [ -r "$file" ] || continue
-    case $slot in
-      now) echo "Current status" ;;
-      active) echo "Last sample with wlan0 present" ;;
-      last) echo "Last sample with a network route" ;;
-    esac
-    cat "$file"
-  done
-  if [ ! -e "$ST/wifi-now.txt" ]; then echo "Waiting for the first sample. Restart the head unit after installation."; fi
+  if [ -d "$NET/$IFN" ]; then
+    xstatus
+  else
+    echo "wlan0 absent. Live network details unavailable. See dongle.log for earlier events."
+  fi
 }
-status
+report=$(status)
+echo "$report"
 save_report() {
-  status > "$dir/wifi-now.txt" || return 1
+  echo "$report" > "$dir/wifi-now.txt" || return 1
   {
     for f in /data/nemesis/logs/$ID/*.log; do
       [ -f "$f" ] || continue
-      grep -e 'startup:' -e 'wifi:' -e 'driver:' -e 'hostapd=' -e 'toucheat 1.0.' "$f"
+      grep -e 'wlan.driver.status:' -e 'wifi:' -e 'driver:' -e 'hostapd=' -e 'toucheat 1.0.' "$f"
       [ $? -le 1 ] || return 1
     done
     echo "End of driver report"

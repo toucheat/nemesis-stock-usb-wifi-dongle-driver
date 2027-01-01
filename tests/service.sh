@@ -7,7 +7,7 @@ mkdir -p "$DRVD"; echo dummy > "$DRVD/8851bu.ko"
 echo 22 > "$PROC/uptime";echo first > "$PROC/sys/kernel/random/boot_id"
 echo 0bda > "$USB_SYS/4-1/idVendor";echo b831 > "$USB_SYS/4-1/idProduct";echo 4 > "$USB_SYS/4-1/busnum";echo 3 > "$USB_SYS/4-1/devnum"
 touch "$T/helpers/nemap.jar" "$PROC/net/arp" "$PROC/net/route"
-sed -e "s@/data/nemesis/apps/wireless.projection/bin/nemap.jar@$T/helpers/nemap.jar@g;s@/dev/\.\$ID.1010-install@$T/dev/.\$ID.1010-install@g" package/svc/dongle.sh > "$T/mock"
+sed -e "s@/data/nemesis/apps/wireless.projection/bin/nemap.jar@$T/helpers/nemap.jar@g;s@/dev/\.\$ID.1014-install@$T/dev/.\$ID.1014-install@g" package/svc/dongle.sh > "$T/mock"
 orig=$PATH; . "$T/mock";export PATH=$orig
 fail(){ echo FAIL "$1";exit 1; }
 sync(){ :; }
@@ -19,13 +19,17 @@ insmod(){
  echo 23 > "$NET/wlan0/ifindex"
 }
 ps(){ echo no_service; }
-getprop(){ case "$1" in ro.build.product) echo "$TEST_PRODUCT"; return "${TEST_RC:-0}";;ro.board.platform) echo tcc803x;;sys.boot_completed) echo 1;;esac; }
+getprop(){ case "$1" in wlan.driver.status) echo ok;;ro.build.product) echo "$TEST_PRODUCT"; return "${TEST_RC:-0}";;ro.board.platform) echo tcc803x;;sys.boot_completed) echo 1;;esac; }
 setprop(){ :; }
 say(){ :; }
 iptables(){ :; }
 app_process(){ echo "$*" >> "$T/calls";echo 'projection AP started'; }
 nap(){ i=$((i+1)); [ "$i" -lt 7 ] || exit 0; }
-echo first > "$T/dev/.$ID.1010-install"
+echo placeholder > "$ST/aa-phone"
+sed -n '/^ST=/,/^fi$/p' package/scripts/preinstall.sh | sed "s@^ST=.*@ST=$ST@" > "$T/cleanup"
+echo old > "$ST/aa-boot"
+. "$T/cleanup"
+echo first > "$T/dev/.$ID.1014-install"
 ( main )
 [ -e "$ST/notice" ] && [ ! -f "$T/args" ] || fail deferred
 echo second > "$PROC/sys/kernel/random/boot_id"
@@ -35,7 +39,9 @@ check_country() {
   rm -f "$T/args" "$T/calls"
   ( main )
   [ "$(cat "$T/args")" = "$DRVD/8851bu.ko ifname=wlan0 if2name=wlx%d$2" ] || fail "country $1"
-  grep -q 'NemAp up' "$T/calls" || fail boot
+  [ ! -e "$ST/aa-phone" ] && [ ! -e "$ST/aa-boot" ] || fail cache
+  if grep -v 'NemAp up' "$T/calls"; then fail unexpected_helper; fi
+  grep -q 'NemAp up'  "$T/calls" || fail boot
 }
 check_country 'NEEV.KOR.S5W_M.V039.001.260902' ' rtw_country_code=KR'
 check_country 'AX1.EUR.S5W_L.001' ''
@@ -44,6 +50,52 @@ check_country 'AX1.KOR2.S5W_M' ''
 check_country 'AX1.KOR.' ''
 check_country '' ''
 check_country 'AX1.KOR.S5W_M' '' 1
+(
+LOADED=1; pick 8851bu; bid; LAST_IF=; PSAT=0; APAT=0; APN=0
+ps(){ echo ps >> "$T/counters"; echo "$services"; }
+getprop(){ echo "$1" >> "$T/counters"; echo "$prop"; }
+setprop(){ echo set >> "$T/counters"; prop=ok; }
+iptables(){ echo fw >> "$T/counters"; }
+app_process(){ echo start >> "$T/counters"; }
+count(){ [ "$(grep -cx "$1" "$T/counters")" = "$2" ] || fail "$1 expected $2"; }
+prop=bad; services=hostapd
+eval "$(declare -f nlive | sed '1s/nlive/old_nlive/')"
+nlive(){ echo "scan-$1" >> "$T/counters"; old_nlive "$1"; }
+
+for ((t=0;t<60;t+=3)); do echo "$t" > "$PROC/uptime"; round; done
+count ps 4; count scan-hostapd 4; count wlan.driver.status 2; count set 1; count start 0; count fw 0
+services=absent; echo 60 > "$PROC/uptime"; round
+count start 1; count wlan.driver.status 3
+echo 63 > "$PROC/uptime"; round; count start 1
+mv "$NET/wlan0" "$T/off"; echo 66 > "$PROC/uptime"; round; count wlan.driver.status 3
+mv "$T/off" "$NET/wlan0"; echo 24 > "$NET/wlan0/ifindex"; echo 69 > "$PROC/uptime"; round
+count start 2; count wlan.driver.status 4
+for ((t=72;t<240;t+=3)); do echo "$t" > "$PROC/uptime"; round; done
+count start 5; count wlan.driver.status 7; count fw 0
+mv "$NET/wlan0" "$T/disconnected"; mv "$USB_SYS/4-1" "$T/removed"
+: > "$T/counters"
+for ((t=240;t<480;t+=3)); do
+  [ "$t" -lt 360 ] || LOADED=0
+  echo "$t" > "$PROC/uptime"; round
+done
+count ps 0; count scan-hostapd 0; count wlan.driver.status 0; count start 0
+mv "$T/disconnected" "$NET/wlan0"; mv "$T/removed" "$USB_SYS/4-1"
+LOADED=1
+sleep(){ [ "$1" = 1 ] || fail interval; waits=$((waits+1)); }
+setprop(){ tries=$((tries+1)); [ "$tries" -ge "$when" ] || return 1; prop=ok; }
+for when in 1 2 3 4; do
+  LAST_IF=; prop=bad; tries=0; waits=0; : > "$T/counters"; round
+  want=$when; [ "$want" -le 3 ] || want=3
+  [ "$tries" = "$want" ] && [ "$waits" = $((want-1)) ] || fail retries
+  count start 1
+done
+LAST_IF=; tries=0; prop=bad; : > "$T/counters"
+sleep(){ mv "$NET/wlan0" "$T/disconnected"; }
+round; count start 0; count ps 0; [ "$tries" = 1 ] || fail unplug
+mv "$T/disconnected" "$NET/wlan0"
+echo 'PASS idle, retry success, failure and unplug'
+echo 'PASS events, steady state and retry limit'
+) || exit 1
 grep -q '^os=any$' package/NEMESIS.data && grep -q '^models=any$' package/NEMESIS.data || fail region
 BID=third;echo second > "$ST/try";boot_policy;[ "$SKIP" = 0 ] || fail rc
 rm -f "$ST/rc";echo second > "$ST/try";boot_policy;[ "$SKIP" = 1 ] || fail guard
@@ -51,9 +103,21 @@ BID=fourth;boot_policy;[ "$SKIP" = 0 ] || fail retry
 mkdir -p "$T/usb0/$ID-logs" "$T/logs/$ID"
 echo keep > "$T/usb0/NEMESIS.data";echo mine > "$T/usb0/$ID-logs/wifi-now.txt"
 echo "driver: test" > "$T/logs/$ID/a.log"
-sed "s@/storage/usb@$T/usb@g;s@/data/nemesis/logs@$T/logs@g;s@ST=/data/local/tmp/\$ID@ST=$ST@g;s@^export PATH=.*@:@g" package/bin/diag.sh > "$T/export"
+sed "s@/storage/usb@$T/usb@g;s@/data/nemesis/logs@$T/logs@g;s@ST=/data/local/tmp/\$ID@ST=$ST@g;s@^export PATH=.*@:@g;s@NET=/sys/class/net; PROC=/proc@NET=$NET; PROC=$PROC@g;s@/sys/module/@$SYSMOD/@g" package/bin/diag.sh > "$T/export"
 settings(){ :; }
 date(){ echo 20261231-160000; }
-for run in 1 2; do ( . "$T/export" ) |tail -1 || fail export;done
+mkdir -p "$PROC/net/rtl8851bu/wlan0"
+echo cur_ch=36, > "$PROC/net/rtl8851bu/wlan0/rf_info"
+echo 'wlan0 00000001 0' > "$PROC/net/route"
+echo 'a b 0x2 d e wlan0' > "$PROC/net/arp"
+echo '0: addr:9E43 addr:1234 01 rest' > "$PROC/net/tcp"
+iptables(){ echo '-A NEM_WPP -i wlan0 --dport 40515'; }
+ps(){ echo hostapd; echo dnsmasq; }
+( . "$T/export" ) || fail report
+grep -q 'route=1 peer=1 tcp40515=connected ch=36 fw40515=present hostapd=1 dnsmasq=1' "$T/usb0/$ID-logs/"*-0/wifi-now.txt || fail live
+mv "$NET/wlan0" "$T/off"
+( . "$T/export" ) || fail export
+grep -q 'wlan0 absent' "$T/usb0/$ID-logs/"*-1/wifi-now.txt || fail offline
+grep -q 'driver: test' "$T/usb0/$ID-logs/"*-1/dongle.log || fail history
 [ "$(cat "$T/usb0/NEMESIS.data")" = keep ] && [ "$(cat "$T/usb0/$ID-logs/wifi-now.txt")" = mine ] && [ "$(find "$T/usb0" -name dongle.log|wc -l)" = 2 ] || fail files
 rm -rf "$T"; echo PASS

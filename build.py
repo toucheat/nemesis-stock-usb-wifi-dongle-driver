@@ -6,14 +6,11 @@ import io
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
-from tools.bt_check import DEX as BT
-from tools.projection_state import DEX as PP
-
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "package"
 OUT = ROOT / "dist"
 ID = "toucheat.wifi.dongle.driver"
-VERSION = "1.0.10"
+VERSION = "1.0.14"
 CDOUT = "a6395baa0f41438f52e70b4f96411a3f6ed93b38393b38c206a5eec3f968251d"
 
 
@@ -21,7 +18,7 @@ def archive(files):
     buf = io.BytesIO()
     with ZipFile(buf, "w") as z:
         for name, data in sorted(files.items()):
-            info = ZipInfo(name, (2026, 12, 31, 0, 0, 0))
+            info = ZipInfo(name, (2027, 1, 1, 0, 0, 0))
             info.create_system = 3
             executable = name.endswith(".sh") or name == "bin/cdout"
             info.external_attr = (0o100755 if executable else 0o100644) << 16
@@ -34,7 +31,7 @@ def archive(files):
 
 def build(path):
     files = {n: (SRC / n).read_bytes() for n in (
-        "NEMESIS.data", "README.txt", "bin/diag.sh", "scripts/preinstall.sh",
+        "NEMESIS.data", "files/icon.png", "README.txt", "bin/diag.sh", "scripts/preinstall.sh",
         "scripts/preun.sh", "svc/dongle.sh", "drv/LICENSE-GPL-2.0.txt", "drv/NOTICE.txt")}
     hashes = {"bin/cdout": CDOUT}
     for line in files["drv/NOTICE.txt"].decode().splitlines():
@@ -51,8 +48,6 @@ def build(path):
             if hashlib.sha256(data).hexdigest() != digest:
                 raise ValueError("Unexpected BlackR component: " + name)
             files[name] = data
-    for name, dex in (("bt-check", BT), ("projection-state", PP)):
-        files[f"bin/{name}.jar"] = archive({"classes.dex": dex})
     inner = archive(files)
     entry = f"packages/{ID}.zip"
     outer = archive({"NEMESIS.data": f"[nemesis]\nversion=1.0\ntype=install\npath={entry}\n".encode(),

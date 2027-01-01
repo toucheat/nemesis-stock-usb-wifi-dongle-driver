@@ -1,5 +1,5 @@
 NEMESIS Stock USB Wi-Fi Dongle Driver
-Version 1.0.10  /  Created by toucheat
+Version 1.0.14  /  Created by toucheat
 
 This package adds a supported USB adapter as wlan0. Android manages the
 hotspot and assigns IP addresses. The driver loads at startup and uses
@@ -14,7 +14,7 @@ Use a system without an existing wlan0. Wireless projection requires
 compatible phone projection software. The tested setup used Enable
 Wireless Features and Wireless CarPlay and Improved Android Auto.
 
-On Korean firmware (KOR), version 1.0.10 sets the 8851bu country code
+On Korean firmware (KOR), version 1.0.14 sets the 8851bu country code
 to KR. Other or unknown firmware regions use driver defaults.
 
 Installation
@@ -27,14 +27,9 @@ Installation
    head unit. Use Phone Projection to pair a new phone if necessary.
 
 Startup and USB removal
-Leave the adapter connected during use. The driver retains the 1.0.5
-startup behavior. After an update, complete one wireless Android Auto
-session to remember the phone. The normal startup connection can start
-immediately. The backup request waits nine seconds after hotspot setup,
-with up to three attempts within 90 seconds on the first interface only.
-A single paired phone must match the saved address if individual Bluetooth
-status is unavailable. The private address file is excluded from exports
-and is removed on uninstall or package replacement.
+Leave the adapter connected during use. The vehicle and projection
+software handle phone connections. The driver does not request Android
+Auto connections, query Bluetooth pairing or save phone addresses.
 
 Reinserting the adapter can restore the hotspot. The driver does not
 request Android Auto again after removal. If projection does not resume,
@@ -43,7 +38,9 @@ park and restart the head unit with the adapter connected.
 Diagnostics and removal
 Select Launch to view driver status. To save a report, use a writable USB
 drive and select Launch. On a single-port unit, swap the adapter for the
-drive without restarting. The report retains the last active sample.
+drive without restarting. Live network details are available only
+when wlan0 is present at Launch. Earlier driver and hotspot events are
+included in dongle.log when available.
 Each export creates a new folder under toucheat.wifi.dongle.driver-logs.
 Files on the drive are preserved. NEMESIS may detect an installation
 file on the drive independently. Dismiss any installation prompt.
