@@ -1,86 +1,73 @@
 # NEMESIS Stock USB Wi-Fi Dongle Driver
 
-**v1.0.19 · toucheat · [GPL-2.0-only](LICENSE)**
+Wi-Fi가 내장되지 않은 현대·기아 Gen5W 차량에서 USB Wi-Fi 동글로 무선 Android Auto와 Apple CarPlay를 사용할 수 있도록 돕는 NEMESIS 드라이버입니다.
 
-Wi-Fi 모듈이 내장되지 않은 Gen5W 차량을 위한 USB Wi-Fi 동글 드라이버입니다. 지원되는 동글을 연결하고 xwtk의 [Enable Wireless Features](https://github.com/xwtk/wireless.projection)와 [Wireless CarPlay and Improved Android Auto](https://github.com/xwtk/projection.carplay-aa)를 함께 설치해 사용하세요.
+**[v1.0.19 USB 설치 파일 다운로드](https://github.com/toucheat/nemesis-stock-usb-wifi-dongle-driver/releases/download/v1.0.19/NEMESIS-Stock-USB-WiFi-Dongle-Driver-1.0.19-USB.zip)** · [버전별 변경 내역](https://github.com/toucheat/nemesis-stock-usb-wifi-dongle-driver/releases)
 
-> **[최신 USB 설치 파일 다운로드](https://github.com/toucheat/nemesis-stock-usb-wifi-dongle-driver/releases/latest)** · 릴리스의 Assets에서 `-USB.zip`으로 끝나는 파일을 받으세요. GitHub의 Download ZIP은 소스 코드입니다.
+**v1.0.19 실차 테스트 성공** — 테스트 차량에서 정상 작동을 확인했습니다. 차량의 펌웨어와 동글의 USB ID에 따라 호환 여부가 달라질 수 있습니다.
 
-## 호환 환경
+## 설치 전 준비
 
-- Wi-Fi 모듈이 내장되지 않은 Gen5W 차량
-- **지원 동글 예시** · ipTIME AX900mini (RTL8831BU), A3000mini (RTL8812BU) 등
-- 패키지 ID `toucheat.wifi.dongle.driver`
+- **차량** — Wi-Fi가 내장되지 않은 Gen5W 헤드유닛(TCC803x 또는 TCC897x)
+- **준비물** — FAT32 형식의 설치용 USB 메모리와 지원되는 USB Wi-Fi 동글
+- **함께 설치할 패키지** — xwtk의 [Enable Wireless Features](https://github.com/xwtk/wireless.projection)와 [Wireless CarPlay and Improved Android Auto](https://github.com/xwtk/projection.carplay-aa)
 
-| Realtek 칩셋 | TCC803x | TCC897x |
-| --- | --- | --- |
-| RTL8812BU / RTL8822BU | 지원 | 지원 |
-| **RTL8812AU** (`8812au`) | **지원** | **미지원** |
-| RTL8831BU / RTL8851BU | 지원 | 지원 |
+| 동글 예시 | Realtek 칩셋 | TCC803x | TCC897x |
+| --- | --- | :---: | :---: |
+| ipTIME AX900mini (RTL8831BU) | RTL8831BU / RTL8851BU | 지원 | 지원 |
+| ipTIME A3000mini (RTL8812BU) | RTL8812BU / RTL8822BU | 지원 | 지원 |
+| — | **RTL8812AU** | 지원 | **미지원** |
 
-**RTL8812AU는 TCC803x 전용**입니다. A3000mini에 쓰이는 RTL8812BU는 두 플랫폼 모두 지원합니다.
+## 설치 및 업데이트
 
-`ro.board.platform`이 `tcc803x` 또는 `tcc897x`일 때만 드라이버를 로드합니다. 값이 비어 있거나 지원하지 않는 경우 AOA Guard와 드라이버 로드를 건너뜁니다. 사유는 NEMESIS 로그와 **Launch** 진단에서 확인할 수 있습니다.
+주차한 상태에서 진행하세요. 기존 버전은 바로 업데이트할 수 있습니다. 다른 USB Wi-Fi 드라이버를 사용 중이라면 먼저 제거하고 내비게이션을 재부팅하세요.
 
-1.0.19는 모의 테스트를 통과했으며 실차 검증 전입니다. 지역 제한은 없으며 기기의 커널 구성과 동글 USB ID에 따라 작동 여부가 달라질 수 있습니다.
+1. 위에서 받은 `-USB.zip` 파일을 FAT32 USB 메모리의 최상위 폴더에 풉니다.
+2. USB를 열었을 때 `NEMESIS.data`와 `packages` 폴더가 바로 보이는지 확인합니다. **`packages` 안의 ZIP은 풀지 마세요.**
+3. 차량에 USB 메모리를 꽂고 NEMESIS에서 설치하거나 업데이트합니다.
+4. 설치가 끝나면 USB 메모리를 빼고 **Wi-Fi 동글을 꽂은 상태로 내비게이션을 재부팅**합니다.
+5. 처음 연결하는 휴대폰은 차량의 **폰 프로젝션** 메뉴에서 등록합니다.
 
-**펌웨어별 설정** · `8851bu`는 펌웨어 지역이 `KOR`이면 국가 코드를 `KR`로 지정합니다. 그 외 지역이나 지역을 확인할 수 없는 경우에는 드라이버 기본값을 사용합니다. 설정은 내비 재부팅 후 모듈이 로드될 때 적용됩니다.
+삭제할 때는 NEMESIS에서 드라이버를 제거한 뒤 내비게이션을 재부팅하세요.
 
-## 1.0.10 이후 변경 사항
+## 연결이 안 될 때
 
-- **1.0.19** · 플랫폼 미식별 시 사용하던 BlackR의 `8851bu.ko`와 `88x2bu.ko`를 제거했습니다. 지원 플랫폼용 모듈 5개는 1.0.18과 동일합니다.
-- **1.0.18** · TCC803x의 `8851bu`와 `88x2bu`를 Korea Projection 1.8.2 원본 모듈로 교체했습니다. TCC803x의 `8812au`와 TCC897x용 모듈은 1.0.17과 동일합니다. 핫스팟 복구와 AOA Guard 동작도 유지했습니다.
-- **1.0.17** · TCC897x에서는 Korea Projection 1.8.2의 `8851bu` 또는 `88x2bu` 원본 모듈을 자동 선택합니다. 
-- **1.0.15** · 설치 및 부팅 시 `ro.board.platform` 값이 `tcc803x`와 다르거나 비어 있어도 호환되는 기기에서 드라이버를 사용할 수 있도록 변경했습니다. Launch 진단에 커널 아키텍처를 추가했습니다.
-- **1.0.14** · 동글 초기화 시 드라이버 상태 설정에 실패하면 1초 간격으로 최대 두 번 더 시도합니다. 정상 설정 시 추가 대기가 없습니다. 동글을 기다리는 동안 불필요한 프로세스 조회를 생략하고, 핫스팟 상태 확인과 로그 기록에 같은 분석 결과를 사용합니다.
-- **1.0.13** · 드라이버 상태는 무선 인터페이스가 생성되거나 핫스팟을 시작할 때 확인합니다. TCP 연결, 라우팅, 방화벽, Wi-Fi 채널 등 상세 진단은 **Launch**를 선택할 때만 실행합니다.
-- **1.0.12** · NEMESIS 패키지 목록에 USB Wi-Fi 동글 아이콘을 추가했습니다.
-- **1.0.11** · 부팅 시 Android Auto 연결 보조 요청과 휴대폰 블루투스 주소 저장을 제거했습니다. 핫스팟은 기존처럼 자동으로 시작하며, 휴대폰 연결은 차량과 폰 프로젝션 소프트웨어가 처리합니다.
+| 증상 | 확인할 내용 |
+| --- | --- |
+| 재부팅 후에도 Android Auto 또는 CarPlay가 연결되지 않음 | 차량의 블루투스 목록에서 휴대폰을 삭제하고, 휴대폰에서도 차량을 삭제하세요. 차량의 **폰 프로젝션** 메뉴에서 다시 등록하세요. |
+| 동글을 뺐다가 다시 꽂은 뒤 연결되지 않음 | 주차 후 동글을 꽂은 상태에서 내비게이션을 재부팅하세요. |
+| 핫스팟이 보이지 않음 | NEMESIS에서 이 드라이버의 **Launch**를 눌러 상태를 확인하세요. 플랫폼을 식별하지 못하거나 지원하지 않으면 드라이버 로드를 중단하고 사유를 표시합니다. |
 
-USB 장치 변경 시와 60초마다 실행하는 AOA Guard 점검은 그대로 유지했습니다. 1.0.14는 개발 차량에서 무선 Android Auto 동작을 확인했습니다.
+<details>
+<summary>USB에 진단 로그 저장하기</summary>
 
-## 설치와 사용
+쓰기 가능한 USB 메모리를 꽂고 **Launch**를 누르면 `toucheat.wifi.dongle.driver-logs/` 아래 새 폴더에 `dongle.log`와 `wifi-now.txt`가 저장됩니다. 기존 파일은 유지됩니다.
 
-1. 주차한 상태에서 진행하세요. 같은 패키지 ID는 업데이트할 수 있습니다. 다른 동글 드라이버를 사용 중이면 먼저 삭제하고 내비를 재부팅하세요.
-2. FAT32 USB 최상위에 `NEMESIS-Stock-USB-WiFi-Dongle-Driver-1.0.19-USB.zip`을 풉니다. `NEMESIS.data`와 `packages/`가 바로 보여야 합니다. 안쪽 ZIP은 그대로 둡니다.
-3. USB로 설치한 뒤 설치 USB를 동글로 교체하고 내비를 재부팅합니다. 필요하면 폰 프로젝션 메뉴에서 휴대폰을 등록합니다.
-4. 삭제할 때는 NEMESIS에서 제거한 뒤 내비를 재부팅합니다.
+USB 포트가 하나라면 재부팅하지 않고 동글을 USB 메모리로 교체하세요. 드라이버와 핫스팟의 이전 기록은 남지만 실시간 연결 상태와 Wi-Fi 채널은 동글이 연결된 상태에서만 확인할 수 있습니다. 로그를 공개하기 전에는 내용을 확인하세요.
 
-**내비 재부팅 후에도 Android Auto 또는 CarPlay가 연결되지 않으면** 차량의 블루투스 기기 목록에서 휴대폰을 삭제하고, 휴대폰의 블루투스 설정에서도 차량을 삭제하세요. 그런 다음 차량의 폰 프로젝션 메뉴에서 휴대폰을 새로 등록하세요.
+</details>
 
-**사용 중 동글 분리** · 다시 꽂으면 핫스팟은 복구될 수 있습니다. 재삽입 시 AA 연결을 강제하지 않습니다. 연결이 돌아오지 않으면 주차 후 동글을 꽂은 상태에서 내비를 재부팅하세요.
+<details>
+<summary>개발자용 · 호환 조건, 빌드 및 테스트</summary>
 
-## 진단과 개인정보
+- 패키지 ID는 `toucheat.wifi.dongle.driver`입니다.
+- `3.18.24-tcc` 32비트 ARM 커널에서 `ro.board.platform`이 `tcc803x` 또는 `tcc897x`일 때만 드라이버를 로드합니다.
+- 지역 제한은 없습니다. `8851bu`는 국내 펌웨어(`KOR`)에서만 국가 코드를 `KR`로 지정합니다. 그 외에는 드라이버 기본값을 사용합니다.
 
-쓰기 가능한 USB를 꽂고 NEMESIS에서 **Launch**를 선택하면 `toucheat.wifi.dongle.driver-logs/` 아래 새 폴더에 `dongle.log`와 `wifi-now.txt`가 저장됩니다. 기존 파일은 유지됩니다. USB 포트가 하나라면 재부팅 없이 동글을 저장 장치로 교체하세요.
-
-동글을 분리하면 드라이버와 핫스팟의 이전 이벤트는 로그에서 볼 수 있지만, 분리 직전의 TCP 연결 상태와 Wi-Fi 채널은 기록되지 않습니다. 실시간 무선 정보는 동글을 연결한 상태에서 Launch로 확인하세요. 진단 자료는 공개 전 직접 확인하세요.
-
-## 빌드
-
-Python 3.9 이상에서 외부 Python 패키지 없이 빌드합니다. [BlackR 0.1.14 릴리스](https://github.com/neev-c5g/usb-wifi-dongle-for-5w/releases/tag/v0.1.14)에서 내부 패키지 `blackr.wifi.dongle-0.1.14.zip`을 준비합니다. [Korea Projection 1.8.2](https://github.com/StopDragon/korea-projection/releases/tag/v1.8.2)의 `korea-projection-1.8.2-usb.zip`은 압축을 풀지 않고 두 번째 인수로 지정하세요.
+Python 3.9 이상에서 [BlackR 0.1.14](https://github.com/neev-c5g/usb-wifi-dongle-for-5w/releases/tag/v0.1.14)의 내부 패키지와 [Korea Projection 1.8.2](https://github.com/StopDragon/korea-projection/releases/tag/v1.8.2)의 USB 설치 ZIP을 사용합니다.
 
 ```sh
 python3 build.py /path/to/blackr.wifi.dongle-0.1.14.zip /path/to/korea-projection-1.8.2-usb.zip
 ```
 
-`build.py`는 BlackR의 `8812au.ko`와 `cdout`, Korea Projection의 플랫폼별 모듈 4개를 SHA-256 검증 후 그대로 가져옵니다. `package/`의 서비스, 설치 스크립트 및 아이콘과 함께 묶습니다. 커널 모듈 자체는 다시 컴파일하지 않습니다.
-
-| 생성 경로 | 용도 |
-| --- | --- |
-| `dist/NEMESIS-Stock-USB-WiFi-Dongle-Driver-1.0.19-USB.zip` | USB 설치 |
-| `dist/toucheat.wifi.dongle.driver-1.0.19.zip` | NEMESIS 내부 패키지 |
-
-Linux에서 아래 모의 테스트로 부팅, 재삽입 처리, USB 로그 보존을 확인할 수 있습니다.
+빌드 시 원본 모듈과 `cdout`의 SHA-256을 확인합니다. USB 설치본과 NEMESIS 내부 패키지는 `dist/`에 생성됩니다. Linux에서 다음 명령으로 모의 테스트를 실행할 수 있습니다.
 
 ```sh
 bash tests/target.sh
 bash tests/service.sh
 ```
 
-## 라이선스와 재배포
-
-수정판은 [GNU GPL v2.0 only](LICENSE)로 배포합니다. 보증은 제공하지 않습니다. 이 저장소에는 외부 커널 모듈과 `cdout` 바이너리가 없습니다. 빌드한 설치본을 공개할 때는 이 버전의 소스와 사용한 모듈 및 `cdout`의 정확한 대응 소스, 패치, 빌드 스크립트를 같은 릴리스에서 함께 제공하세요. 출처와 변경 내역은 [NOTICE.md](NOTICE.md)에 정리했습니다.
+</details>
 
 ## 원본 프로젝트와 기여자
 
@@ -89,3 +76,9 @@ bash tests/service.sh
 - **Realtek Semiconductor Corp.** — USB 무선랜 드라이버 원저작자입니다.
 - **xwtk** — NEMESIS와 무선 폰 프로젝션 패키지를 제공합니다.
 - **toucheat** — 플랫폼별 드라이버 선택, 순정 핫스팟 연동과 복구, USB 로그 내보내기 및 패키지 배포를 담당합니다.
+
+## 라이선스
+
+[GPL-2.0-only](LICENSE) · [출처 및 변경 내역](NOTICE.md)
+
+보증은 제공하지 않습니다. 설치본을 재배포할 때는 패키지 소스와 사용한 커널 모듈 및 `cdout`의 대응 소스, 패치, 빌드 스크립트를 함께 제공하세요.
