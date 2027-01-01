@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Build both NEMESIS archives locally from verified BlackR components."""
+"""Build both NEMESIS archives locally from verified BlackR and Korea Projection components."""
 import argparse
 import hashlib
 import io
@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "package"
 OUT = ROOT / "dist"
 ID = "toucheat.wifi.dongle.driver"
-VERSION = "1.0.15"
+VERSION = "1.0.17"
 CDOUT = "a6395baa0f41438f52e70b4f96411a3f6ed93b38393b38c206a5eec3f968251d"
 
 
@@ -29,7 +29,7 @@ def archive(files):
     return buf.getvalue()
 
 
-def build(path):
+def build(path,kp):
     files = {n: (SRC / n).read_bytes() for n in (
         "NEMESIS.data", "files/icon.png", "README.txt", "bin/diag.sh", "scripts/preinstall.sh",
         "scripts/preun.sh", "svc/dongle.sh", "drv/LICENSE-GPL-2.0.txt", "drv/NOTICE.txt")}
@@ -48,6 +48,17 @@ def build(path):
             if hashlib.sha256(data).hexdigest() != digest:
                 raise ValueError("Unexpected BlackR component: " + name)
             files[name] = data
+    files["drv/KP-NOTICE.txt"] = (SRC / "drv/KP-NOTICE.txt").read_bytes()
+    with ZipFile(kp) as outer:
+        inner_kp = outer.read("packages/korea.projection.zip")
+    with ZipFile(io.BytesIO(inner_kp)) as z:
+        for mod in ("8851bu", "88x2bu"):
+            name = mod + "_tcc897x.ko"
+            data = z.read("drv/tcc897x/" + mod + ".ko")
+            expected = hashlib.sha256(data).hexdigest() + "  " + name
+            if expected not in files["drv/KP-NOTICE.txt"].decode().splitlines():
+                raise ValueError("Unexpected Korea Projection driver " + name)
+            files["drv/" + name] = data
     inner = archive(files)
     entry = f"packages/{ID}.zip"
     outer = archive({"NEMESIS.data": f"[nemesis]\nversion=1.0\ntype=install\npath={entry}\n".encode(),
@@ -62,4 +73,6 @@ def build(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("blackr", type=Path, help="BlackR 0.1.14 inner package ZIP")
-    build(parser.parse_args().blackr)
+    parser.add_argument("kp", type=Path, help="KP USB ZIP")
+    args = parser.parse_args()
+    build(args.blackr,args.kp)

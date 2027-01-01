@@ -9,15 +9,15 @@ uname(){ echo armv7l; }
 echo 22 > "$PROC/uptime";echo first > "$PROC/sys/kernel/random/boot_id"
 echo 0bda > "$USB_SYS/4-1/idVendor";echo b831 > "$USB_SYS/4-1/idProduct";echo 4 > "$USB_SYS/4-1/busnum";echo 3 > "$USB_SYS/4-1/devnum"
 touch "$T/helpers/nemap.jar" "$PROC/net/arp" "$PROC/net/route"
-sed -e "s@/data/nemesis/apps/wireless.projection/bin/nemap.jar@$T/helpers/nemap.jar@g;s@/dev/\.\$ID.1015-install@$T/dev/.\$ID.1015-install@g" package/svc/dongle.sh > "$T/mock"
+sed -e "s@/data/nemesis/apps/wireless.projection/bin/nemap.jar@$T/helpers/nemap.jar@g;s@/dev/\.\$ID.1017-install@$T/dev/.\$ID.1017-install@g" package/svc/dongle.sh > "$T/mock"
 orig=$PATH; . "$T/mock";export PATH=$orig
 fail(){ echo FAIL "$1";exit 1; }
 sync(){ :; }
 insmod(){
  echo "$*" > "$T/args"
- mkdir -p "$SYSMOD/8851bu" "$NET/wlan0/device/driver"
- touch "$SYSMOD/8851bu/initstate"
- ln -s "$SYSMOD/8851bu" "$NET/wlan0/device/driver/module"
+ mkdir -p "$SYSMOD/${MOCKMOD:-8851bu}" "$NET/wlan0/device/driver"
+ touch "$SYSMOD/${MOCKMOD:-8851bu}/initstate"
+ ln -s "$SYSMOD/${MOCKMOD:-8851bu}" "$NET/wlan0/device/driver/module"
  echo 23 > "$NET/wlan0/ifindex"
 }
 ps(){ echo no_service; }
@@ -31,20 +31,39 @@ echo placeholder > "$ST/aa-phone"
 sed -n '/^ST=/,/^fi$/p' package/scripts/preinstall.sh | sed "s@^ST=.*@ST=$ST@" > "$T/cleanup"
 echo old > "$ST/aa-boot"
 . "$T/cleanup"
-echo first > "$T/dev/.$ID.1015-install"
+echo first > "$T/dev/.$ID.1017-install"
 ( main )
 [ -e "$ST/notice" ] && [ ! -f "$T/args" ] || fail deferred
 echo second > "$PROC/sys/kernel/random/boot_id"
 check_country() {
   TEST_PRODUCT=$1; TEST_RC=${3:-0}
-  rm -rf "$NET/wlan0" "$SYSMOD/8851bu"
+  rm -rf "$NET/wlan0" "$SYSMOD/${MOCKMOD:-8851bu}"
   rm -f "$T/args" "$T/calls"
   ( main )
-  [ "$(cat "$T/args")" = "$DRVD/8851bu.ko ifname=wlan0 if2name=wlx%d$2" ] || fail "country $1"
+  [ "$(cat "$T/args")" = "$DRVD/${EXPECTED:-8851bu}.ko ifname=wlan0 if2name=wlx%d$2" ] || fail "country $1"
   [ ! -e "$ST/aa-phone" ] && [ ! -e "$ST/aa-boot" ] || fail cache
   if grep -v 'NemAp up' "$T/calls"; then fail unexpected_helper; fi
   grep -q 'NemAp up'  "$T/calls" || fail boot
 }
+TEST_BOARD=tcc897x
+for mod in 8851bu 88x2bu; do
+  EXPECTED=${mod}_tcc897x; MOCKMOD=$mod
+  echo dummy > "$DRVD/$EXPECTED.ko"
+  if [ "$mod" = 8851bu ]; then
+    check_country 'NEEV.KOR.S5W_M.001' ' rtw_country_code=KR'
+  else
+    echo b812 > "$USB_SYS/4-1/idProduct"
+    check_country 'NEEV.KOR.S5W_M.001' ''
+  fi
+  rm -rf "$NET/wlan0" "$SYSMOD/$mod"
+done
+echo 8812 > "$USB_SYS/4-1/idProduct"
+echo dummy > "$DRVD/8812au.ko"
+rm -f "$T/args"
+( main )
+[ ! -f "$T/args" ] || fail fallback
+echo b831 > "$USB_SYS/4-1/idProduct"
+unset MOCKMOD EXPECTED
 TEST_BOARD=tcc803x
 check_country 'NEEV.KOR.S5W_M.V039.001.260902' ' rtw_country_code=KR'
 TEST_BOARD=alternate

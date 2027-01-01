@@ -1,8 +1,8 @@
 #!/system/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
-# Updated by toucheat on 2027-01-01 for 1.0.15 with on-demand diagnostics.
+# Updated by toucheat on 2027-01-01 for 1.0.17 with on-demand diagnostics.
 # Modified by toucheat on 2026-12-31 from neev-c5g BlackR 0.1.14 for stock hotspot support.
-# NEMESIS Stock USB Wi-Fi Dongle Driver 1.0.15
+# NEMESIS Stock USB Wi-Fi Dongle Driver 1.0.17
 # Package integration by toucheat. Android owns the hotspot and DHCP.
 # The USB guard keeps Android accessory requests away from supported adapters.
 export PATH=/sbin:/vendor/bin:/system/sbin:/system/bin:/system/xbin
@@ -229,6 +229,13 @@ untry() { rm -f $ST/try; sync & }
 
 load() {
   pick $DNEED
+  if [ "$board" = tcc897x ]; then
+    case "$MOD" in
+      8851bu|88x2bu) DRV="$DRVD/${MOD}_tcc897x.ko" ;;
+      *) log "driver: no TCC897x module for $MOD ($DID)"; return 1 ;;
+    esac
+    log "driver: selected ${DRV##*/} for $board"
+  fi
   if [ ! -s $DRV ]; then log "driver: $DRV missing"; return 1; fi
   if [ -e $NET/$IFN ]; then log "driver: $IFN already exists (another driver has it), dongle not loaded this boot"; return 1; fi
   rm -f "$ST/rc" "$ST/rc.tmp"
@@ -359,7 +366,7 @@ nap() {
 boot_policy() {
   SKIP=0
   rm -f "$ST/notice"
-  rd "/dev/.$ID.1015-install"
+  rd "/dev/.$ID.1017-install"
   if [ "$_r" = "$BID" ] && [ "$BID" != none ] && ! loaded_mod; then
     SKIP=1
     echo "Installation complete. Connect the Wi-Fi adapter and restart the head unit." > "$ST/notice"
@@ -408,7 +415,7 @@ main() {
   [ ! -L "$ST" ] && mkdir -p "$ST" && chmod 700 "$ST" || exit 1
   bid
   pick "$MOD"
-  log "toucheat 1.0.15 starting on $IFN"
+  log "toucheat 1.0.17 starting on $IFN"
   trap 'exit 0' TERM
   if ! check_target "$PROC"; then
     echo "$problem" > "$ST/notice"

@@ -1,6 +1,6 @@
 # Attribution and changes
 
-**1.0.15 · 2027-01-01 · toucheat**
+**1.0.17 · 2027-01-01 · toucheat**
 
 This independent adaptation of [neev-c5g's BlackR 0.1.14](https://github.com/neev-c5g/usb-wifi-dongle-for-5w/releases/tag/v0.1.14) is distributed under [GPL-2.0-only](LICENSE), without warranty. Original copyrights remain with their holders.
 
@@ -11,6 +11,8 @@ Version 1.0.10 sets the 8851bu country parameter to KR only for KOR firmware. Ot
 Versions 1.0.11–1.0.14 remove Android Auto startup requests and phone address storage, add a package icon, move detailed network diagnostics to Launch, and retry failed initial driver status writes up to twice. The service reuses hostapd checks and skips process polling while waiting for a dongle. USB guard timing is unchanged.
 
 Version 1.0.15 checks kernel release and architecture during installation and startup instead of requiring a single board name. The original board ID remains a fallback when architecture detection is unavailable. Diagnostics include the machine architecture. Driver binaries are unchanged.
+
+Version 1.0.17 selects unmodified 8851bu and 88x2bu modules from [Korea Projection 1.8.2](https://github.com/StopDragon/korea-projection/releases/tag/v1.8.2) for TCC897x. Only their filenames change. RTL8812AU is supported only on TCC803x. See [module hashes](package/drv/KP-NOTICE.txt) and [StopDragon's corresponding sources and build instructions](https://github.com/StopDragon/korea-projection/tree/v1.8.2/third-party).
 
 ## External build inputs
 
