@@ -1,6 +1,6 @@
 #!/system/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
-# Updated by toucheat on 2027-01-01 for 1.0.20 with on-demand diagnostics.
+# Updated by toucheat on 2027-01-01 for 1.0.21 with on-demand diagnostics.
 # Modified by toucheat on 2026-12-31 from neev-c5g BlackR 0.1.14 for stock hotspot support.
 export PATH=/sbin:/vendor/bin:/system/sbin:/system/bin:/system/xbin
 ID=toucheat.wifi.dongle.driver
@@ -48,7 +48,7 @@ xstatus() {
   echo "$_line"
 }
 status() {
-  echo "USB Wi-Fi Dongle Driver 1.0.20"
+  echo "USB Wi-Fi Dongle Driver 1.0.21"
   echo "Created by toucheat"
   echo "$(date)"
   read -r kernel 2>/dev/null < /proc/sys/kernel/osrelease || kernel=unknown

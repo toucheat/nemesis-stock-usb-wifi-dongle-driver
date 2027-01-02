@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "package"
 OUT = ROOT / "dist"
 ID = "toucheat.wifi.dongle.driver"
-VERSION = "1.0.20"
+VERSION = "1.0.21"
 CDOUT = "a6395baa0f41438f52e70b4f96411a3f6ed93b38393b38c206a5eec3f968251d"
 
 

@@ -1,8 +1,8 @@
 #!/system/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
-# Updated by toucheat on 2027-01-01 for 1.0.20 with on-demand diagnostics.
+# Updated by toucheat on 2027-01-01 for 1.0.21 with on-demand diagnostics.
 # Modified by toucheat on 2026-12-31 from neev-c5g BlackR 0.1.14 for stock hotspot support.
-# USB Wi-Fi Dongle Driver 1.0.20
+# USB Wi-Fi Dongle Driver 1.0.21
 # Package integration by toucheat. Android owns the hotspot and DHCP.
 # The USB guard keeps Android accessory requests away from supported adapters.
 export PATH=/sbin:/vendor/bin:/system/sbin:/system/bin:/system/xbin
@@ -366,7 +366,7 @@ nap() {
 boot_policy() {
   SKIP=0
   rm -f "$ST/notice"
-  rd "/dev/.$ID.1020-install"
+  rd "/dev/.$ID.1021-install"
   if [ "$_r" = "$BID" ] && [ "$BID" != none ] && ! loaded_mod; then
     SKIP=1
     echo "Installation complete. Connect the Wi-Fi adapter and restart the head unit." > "$ST/notice"
@@ -420,7 +420,7 @@ main() {
   [ ! -L "$ST" ] && mkdir -p "$ST" && chmod 700 "$ST" || exit 1
   bid
   pick "$MOD"
-  log "toucheat 1.0.20 starting on $IFN"
+  log "toucheat 1.0.21 starting on $IFN"
   trap 'exit 0' TERM
   if ! check_target "$PROC"; then
     echo "$problem" > "$ST/notice"

@@ -1,6 +1,6 @@
 #!/system/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
-# Updated by toucheat on 2027-01-01 for 1.0.20 with on-demand diagnostics.
+# Updated by toucheat on 2027-01-01 for 1.0.21 with on-demand diagnostics.
 # Modified by toucheat on 2026-12-31 from neev-c5g BlackR 0.1.14 for stock hotspot support.
 # The packaged modules are ARMv7, 3.18.24-tcc. Never force insmod.
 check_target() {
@@ -36,7 +36,7 @@ if [ -d "$ST" ] && [ ! -L "$ST" ]; then
   rm -f "$ST/aa-phone" "$ST/aa-phone.new" "$ST/aa-boot" "$ST/aa-boot.tmp" "$ST/startup.txt" \
         "$ST/wifi-last.txt" "$ST/wifi-active.txt" "$ST/wifi-now.txt"
 fi
-mark=/dev/.toucheat.wifi.dongle.driver.1020-install
+mark=/dev/.toucheat.wifi.dongle.driver.1021-install
 if [ ! -e /sys/module/8851bu/initstate ] && [ ! -e /sys/module/8812au/initstate ] && [ ! -e /sys/module/88x2bu/initstate ]; then
   read -r boot < /proc/sys/kernel/random/boot_id && [ -n "$boot" ] && echo "$boot" > "$mark"
 fi
