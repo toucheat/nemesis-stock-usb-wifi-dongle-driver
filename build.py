@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "package"
 OUT = ROOT / "dist"
 ID = "toucheat.wifi.dongle.driver"
-VERSION = "1.0.21"
+VERSION = "1.1.4"
 CDOUT = "a6395baa0f41438f52e70b4f96411a3f6ed93b38393b38c206a5eec3f968251d"
 
 
@@ -20,7 +20,7 @@ def archive(files):
         for name, data in sorted(files.items()):
             info = ZipInfo(name, (2027, 1, 1, 0, 0, 0))
             info.create_system = 3
-            executable = name.endswith(".sh") or name == "bin/cdout"
+            executable = name.endswith(".sh") or name in ("bin/cdout", "bin/usb-events")
             info.external_attr = (0o100755 if executable else 0o100644) << 16
             z.writestr(info, data, compress_type=ZIP_DEFLATED)
     with ZipFile(buf) as z:
@@ -31,7 +31,7 @@ def archive(files):
 
 def build(path,kp):
     files = {n: (SRC / n).read_bytes() for n in (
-        "NEMESIS.data", "files/icon.png", "README.txt", "bin/diag.sh", "scripts/preinstall.sh",
+        "NEMESIS.data", "bin/usb-events", "src/watch.c", "src/musl-COPYRIGHT.txt", "files/icon.png", "README.txt", "bin/diag.sh", "scripts/preinstall.sh",
         "scripts/preun.sh", "svc/dongle.sh", "drv/LICENSE-GPL-2.0.txt", "drv/NOTICE.txt")}
     hashes = {"bin/cdout": CDOUT}
     for line in files["drv/NOTICE.txt"].decode().splitlines():

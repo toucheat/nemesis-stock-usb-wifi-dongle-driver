@@ -9,7 +9,7 @@ uname(){ echo armv7l; }
 echo 22 > "$PROC/uptime";echo first > "$PROC/sys/kernel/random/boot_id"
 echo 0bda > "$USB_SYS/4-1/idVendor";echo b831 > "$USB_SYS/4-1/idProduct";echo 4 > "$USB_SYS/4-1/busnum";echo 3 > "$USB_SYS/4-1/devnum"
 touch "$T/helpers/nemap.jar" "$PROC/net/arp" "$PROC/net/route"
-sed -e "s@/data/nemesis/apps/wireless.projection/bin/nemap.jar@$T/helpers/nemap.jar@g;s@/dev/\.\$ID.1021-install@$T/dev/.\$ID.1021-install@g" package/svc/dongle.sh > "$T/mock"
+sed -e "s@/data/nemesis/apps/wireless.projection/bin/nemap.jar@$T/helpers/nemap.jar@g;s@/dev/\.\$ID.1104-install@$T/dev/.\$ID.1104-install@g" package/svc/dongle.sh > "$T/mock"
 orig=$PATH; . "$T/mock";export PATH=$orig
 fail(){ echo FAIL "$1";exit 1; }
 sync(){ :; }
@@ -20,13 +20,14 @@ insmod(){
  ln -s "$SYSMOD/${MOCKMOD:-8851bu}" "$NET/wlan0/device/driver/module"
  echo 23 > "$NET/wlan0/ifindex"
 }
+ip(){ :; }
 ps(){ echo no_service; }
 getprop(){ case "$1" in wlan.driver.status) echo ok;;ro.build.product) echo "$TEST_PRODUCT"; return "${TEST_RC:-0}";;ro.board.platform) echo "$TEST_BOARD";;sys.boot_completed) echo 1;;esac; }
 setprop(){ :; }
 say(){ :; }
 iptables(){ :; }
 app_process(){ echo "$*" >> "$T/calls";echo 'projection AP started'; }
-nap(){ i=$((i+1)); [ "$i" -lt 7 ] || exit 0; }
+nap(){ i=$((i+1)); read -r oldtick < "$PROC/uptime"; echo "$((oldtick+1))" > "$PROC/uptime"; [ "$i" -lt 7 ] || exit 0; }
 echo placeholder > "$ST/aa-phone"
 sed -n '/^ST=/,/^fi$/p' package/scripts/preinstall.sh | sed "s@^ST=.*@ST=$ST@" > "$T/cleanup"
 echo old > "$ST/aa-boot"
@@ -41,7 +42,7 @@ for TEST_BOARD in '' alternate tcc803x-extra; do
 done
 echo 'PASS missing and unsupported platforms'
 TEST_BOARD=tcc803x
-echo first > "$T/dev/.$ID.1021-install"
+echo first > "$T/dev/.$ID.1104-install"
 ( main )
 [ -e "$ST/notice" ] && [ ! -f "$T/args" ] || fail deferred
 echo second > "$PROC/sys/kernel/random/boot_id"
@@ -109,16 +110,84 @@ prop=bad; services=hostapd
 eval "$(declare -f nlive | sed '1s/nlive/old_nlive/')"
 nlive(){ echo "scan-$1" >> "$T/counters"; old_nlive "$1"; }
 
-for ((t=0;t<60;t+=3)); do echo "$t" > "$PROC/uptime"; round; done
-count ps 4; count scan-hostapd 4; count wlan.driver.status 2; count set 1; count start 0; count fw 0
-services=absent; echo 60 > "$PROC/uptime"; round
-count start 1; count wlan.driver.status 3
-echo 63 > "$PROC/uptime"; round; count start 1
-mv "$NET/wlan0" "$T/off"; echo 66 > "$PROC/uptime"; round; count wlan.driver.status 3
-mv "$T/off" "$NET/wlan0"; echo 24 > "$NET/wlan0/ifindex"; echo 69 > "$PROC/uptime"; round
-count start 2; count wlan.driver.status 4
-for ((t=72;t<240;t+=3)); do echo "$t" > "$PROC/uptime"; round; done
-count start 5; count wlan.driver.status 7; count fw 0
+ip(){ echo ip >> "$T/counters"; [ -n "$ipaddr" ] && echo "inet $ipaddr/24 brd local"; }
+am(){ echo "$*" >> "$T/am"; }
+ipaddr=192.168.43.1
+for t in 0 1 2 3 15 30 60 300; do echo "$t" > "$PROC/uptime"; round; done
+count ps 1; count scan-hostapd 1; count wlan.driver.status 2; count set 1; count start 0; count fw 0
+deadline; [ "$NAP" = 0 ] && [ ! -e "$T/am" ] && [ "$READY_IF" = 23 ] || fail idle
+guard_arm(){ fail periodicGuard; }
+echo 400 > "$PROC/uptime"; round
+unset -f guard_arm
+guard_arm(){ :; }
+ipaddr=; round; ipaddr=192.168.43.1; round; [ ! -e "$T/am" ] || fail ipflap
+echo 24 > "$NET/wlan0/ifindex"; round; [ ! -e "$T/am" ] || fail virtual
+count ip 0
+mv "$NET/wlan0" "$T/off"; mv "$USB_SYS/4-1" "$T/out"; round
+mv "$T/off" "$NET/wlan0"; mv "$T/out" "$USB_SYS/4-1"; echo 25 > "$NET/wlan0/ifindex";echo 5 > "$USB_SYS/4-1/devnum"
+ipaddr=;round;[ ! -e "$T/am" ] || fail early
+[ "$WAIT_IP" = 1 ] || fail pending
+for t in {401..405}; do echo "$t" > "$PROC/uptime"; round; done
+count ip 6; deadline; [ "$NAP" = 0 ] || fail replug_timeout
+ipaddr=192.168.49.1;round;round;round;round;deadline
+grep -qx 'broadcast -a android.tcc.iap2.debug.trigger --ei comp 5' "$T/am" && [ "$(wc -l < "$T/am")" = 1 ] && [ "$NAP" = 0 ] || fail replug
+count ip 7; [ "$WAIT_IP" = 0 ] || fail completed
+echo 'PASS first connection, link reset, IPv4 renewal, removal, CarPlay replug once'
+(
+app_process(){
+  echo start >> "$T/counters"
+  if [ "$APN" = 1 ]; then echo 902 > "$PROC/uptime"; fi
+  echo "$response"; return "$status"
+}
+tick(){ echo "$1" > "$PROC/uptime"; round; }
+for kind in repaired normal late noservice exception noconfig nonzero; do
+ LAST_IF=; services=absent; prop=ok; : > "$T/counters"; response='projection AP started'; status=0; expected=912
+ case "$kind" in
+ noservice) response='no wifi service'; expected=904;;
+ noconfig) response='no AP configuration'; expected=904;;
+ exception) response='java.lang.Exception'; expected=904;;
+ nonzero) status=1; expected=904;;
+ esac
+ tick 900; deadline
+ [ "$NAP/$AP_START/$DRV_AT/$APAT" = "1/902/903/$expected" ] || fail deadlines
+ if [ "$kind" = repaired ];then prop=unloaded;fi
+ tick 903;tick 903;count start 1;count ps 2
+ if [ "$kind" = late ];then prop=unloading;fi
+ tick 904
+ if [ "$expected" = 904 ];then count start 2; [ "$APAT" = 912 ] || fail early
+ else
+   count start 1;count ps 2
+   case "$kind" in
+   repaired) count wlan.driver.status 3; count set 1;;
+   normal) count wlan.driver.status 3; count set 0;;
+   late) count wlan.driver.status 4; count set 1;;
+   esac
+ fi
+ deadline; [ "$NAP" = 8 ] || fail deadline8
+ tick 911; services=hostapd; tick 912; tick 950;deadline
+ [ "$NAP" = 0 ] || fail aftersuccess
+ if [ "$expected" = 904 ];then count start 2;else count start 1;fi
+ count ip 0
+ echo "PASS startup $kind"
+done
+LAST_IF=; services=absent; prop=ok; : > "$T/counters"
+tick 900; mv "$NET/wlan0" "$T/gone"; tick 903;tick 904;tick 912
+count wlan.driver.status 1;count start 1
+[ "$DRV_AT/$APAT" = 0/0 ] || fail removed
+mv "$T/gone" "$NET/wlan0"
+) || exit 1
+services=absent; ipaddr=; echo 26 > "$NET/wlan0/ifindex"; : > "$T/counters"
+for t in {0..190} 300; do
+ echo "$((t+1000))" > "$PROC/uptime"; round
+ if ((t<10)); then want=1;elif ((t<60)); then want=$((2+(t-10)/5));elif ((t<180));then want=$((12+(t-60)/10));else want=23; fi
+ count start "$want"
+done
+count start 23; count wlan.driver.status 25; count fw 0; count ip 0; deadline; [ "$NAP" = 0 ] || fail APtimer
+echo 'PASS retry intervals and cutoff, no startup IP queries'
+echo 27 > "$NET/wlan0/ifindex"; : > "$T/counters"
+for t in {0..65}; do echo "$((t+1400))" > "$PROC/uptime"; if ((t==11));then services=hostapd;fi; round; done
+count start 2; count ip 0; deadline; [ "$NAP" = 0 ] || fail stop
+services=absent
 mv "$NET/wlan0" "$T/disconnected"; mv "$USB_SYS/4-1" "$T/removed"
 : > "$T/counters"
 for ((t=240;t<480;t+=3)); do
@@ -152,6 +221,7 @@ echo keep > "$T/usb0/NEMESIS.data";echo mine > "$T/usb0/$ID-logs/wifi-now.txt"
 echo "driver: test" > "$T/logs/$ID/a.log"
 cat "$T/skipped" >> "$T/logs/$ID/a.log"
 sed "s@/storage/usb@$T/usb@g;s@/data/nemesis/logs@$T/logs@g;s@ST=/data/local/tmp/\$ID@ST=$ST@g;s@^export PATH=.*@:@g;s@NET=/sys/class/net; PROC=/proc@NET=$NET; PROC=$PROC@g;s@/sys/module/@$SYSMOD/@g" package/bin/diag.sh > "$T/export"
+ip(){ echo "inet 192.168.43.1/24 brd local"; }
 settings(){ :; }
 date(){ echo 20261231-160000; }
 mkdir -p "$PROC/net/rtl8851bu/wlan0"
@@ -163,6 +233,7 @@ iptables(){ echo '-A NEM_WPP -i wlan0 --dport 40515'; }
 ps(){ echo hostapd; echo dnsmasq; }
 ( . "$T/export" ) || fail report
 grep -q 'route=1 peer=1 tcp40515=connected ch=36 fw40515=present hostapd=1 dnsmasq=1' "$T/usb0/$ID-logs/"*-0/wifi-now.txt || fail live
+grep -q 'wlan0 IPv4: 192.168.43.1' "$T/usb0/$ID-logs/"*-0/wifi-now.txt || fail IPv4
 mv "$NET/wlan0" "$T/off"
 ( . "$T/export" ) || fail export
 grep -q 'wlan0 absent' "$T/usb0/$ID-logs/"*-1/wifi-now.txt || fail offline

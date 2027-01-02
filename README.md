@@ -2,9 +2,16 @@
 
 Wi-Fi가 내장되지 않은 현대·기아 Gen5W 차량에서 USB Wi-Fi 동글로 무선 Android Auto와 Apple CarPlay를 사용할 수 있도록 돕는 NEMESIS 드라이버입니다.
 
-**[v1.0.21 USB 설치 파일 다운로드](https://github.com/toucheat/nemesis-stock-usb-wifi-dongle-driver/releases/download/v1.0.21/USB-WiFi-Dongle-Driver-1.0.21-USB.zip)** · [버전별 변경 내역](https://github.com/toucheat/nemesis-stock-usb-wifi-dongle-driver/releases)
+**[v1.1.4 USB 설치 파일 다운로드](https://github.com/toucheat/nemesis-stock-usb-wifi-dongle-driver/releases/download/v1.1.4/USB-WiFi-Dongle-Driver-1.1.4-USB.zip)** · [버전별 변경 내역](https://github.com/toucheat/nemesis-stock-usb-wifi-dongle-driver/releases)
 
-**v1.0.19 실차 테스트 성공** — 테스트 차량에서 정상 작동을 확인했습니다. 차량의 펌웨어와 동글의 USB ID에 따라 호환 여부가 달라질 수 있습니다.
+**v1.1.4 실차 테스트** — TCC803x 차량에서 8851bu 동글로 재부팅 후 무선 Android Auto 연결에 성공했습니다. 핫스팟 시작 요청은 한 번만 실행됐습니다. 차량의 펌웨어와 동글의 USB ID에 따라 호환 여부가 달라질 수 있습니다.
+
+## v1.1.4 주요 변경 사항
+
+- USB와 `wlan0`의 상태 변화를 Netlink로 감지합니다. 정상 연결 후에는 주기적인 USB 검사와 핫스팟 확인을 멈춥니다.
+- 부팅 시 드라이버 상태를 복구하고 핫스팟이 준비되지 않은 경우에만 시작을 다시 요청합니다.
+- 동글을 다시 꽂아 새 `wlan0`에 IPv4 주소가 할당되면 CarPlay 재연결을 한 번 요청합니다. 차량에 따라 재연결되지 않을 수 있습니다. Android Auto에는 재연결 요청을 보내지 않습니다.
+- **Launch**에서 현재 IPv4 주소를 확인하고 진단 로그에 저장할 수 있습니다.
 
 ## 설치 전 준비
 
@@ -53,6 +60,14 @@ USB 포트가 하나라면 재부팅하지 않고 동글을 USB 메모리로 교
 - 패키지 ID는 `toucheat.wifi.dongle.driver`입니다.
 - `3.18.24-tcc` 32비트 ARM 커널에서 `ro.board.platform`이 `tcc803x` 또는 `tcc897x`일 때만 드라이버를 로드합니다.
 - 지역 제한은 없습니다. `8851bu`는 국내 펌웨어(`KOR`)에서만 국가 코드를 `KR`로 지정합니다. 그 외에는 드라이버 기본값을 사용합니다.
+
+Android 부팅 완료 후 Netlink 소켓을 엽니다. 감시 오류가 발생하면 최대 3회 재시도하고, 계속 실패하면 5초 주기로 상태를 확인합니다.
+
+패키지에 포함된 ARM 실행 파일을 그대로 사용해 빌드할 수 있습니다. 직접 컴파일하려면 Zig 0.13.0으로 아래 명령을 실행하세요.
+
+```sh
+zig cc -target arm-linux-musleabi -mcpu=baseline -Os -static -s package/src/watch.c -o package/bin/usb-events
+```
 
 Python 3.9 이상에서 [BlackR 0.1.14](https://github.com/neev-c5g/usb-wifi-dongle-for-5w/releases/tag/v0.1.14)의 내부 패키지와 [Korea Projection 1.8.2](https://github.com/StopDragon/korea-projection/releases/tag/v1.8.2)의 USB 설치 ZIP을 사용합니다.
 

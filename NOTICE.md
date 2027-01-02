@@ -1,6 +1,6 @@
 # Attribution and changes
 
-**1.0.19 · 2027-01-01 · toucheat**
+**1.1.4 · 2027-01-02 · toucheat**
 
 This independent adaptation of [neev-c5g's BlackR 0.1.14](https://github.com/neev-c5g/usb-wifi-dongle-for-5w/releases/tag/v0.1.14) is distributed under [GPL-2.0-only](LICENSE), without warranty. Original copyrights remain with their holders.
 
@@ -17,6 +17,8 @@ Version 1.0.17 selects unmodified 8851bu and 88x2bu modules from [Korea Projecti
 Version 1.0.18 also selects Korea Projection 1.8.2's unmodified tcc803x-a builds of 8851bu and 88x2bu on TCC803x. The 8812au module and cdout remain from BlackR. Realtek Semiconductor Corp. is the original wireless driver author. See the two notices below for the packaged builds.
 
 Version 1.0.19 removes the two generic BlackR fallback modules. Only tcc803x and tcc897x may start the USB guard and load drivers. An empty, unreadable or unsupported platform is logged and reported by Launch. All five remaining modules are unchanged from 1.0.18.
+
+Version 1.1.4 adds a Netlink listener, conditional hotspot retries, a one-time CarPlay reconnect request after USB reinsertion, and IPv4 diagnostics. The five kernel modules and cdout are unchanged. The ARM helper [usb-events](package/bin/usb-events) is built from [watch.c](package/src/watch.c) with Zig 0.13.0 and statically linked musl. See the [musl copyright notice](package/src/musl-COPYRIGHT.txt) and [build instructions](README.md).
 
 ## External build inputs
 

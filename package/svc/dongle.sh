@@ -1,8 +1,8 @@
 #!/system/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
-# Updated by toucheat on 2027-01-01 for 1.0.21 with on-demand diagnostics.
+# Updated by toucheat on 2027-01-01 for 1.1.4 with on-demand diagnostics.
 # Modified by toucheat on 2026-12-31 from neev-c5g BlackR 0.1.14 for stock hotspot support.
-# USB Wi-Fi Dongle Driver 1.0.21
+# USB Wi-Fi Dongle Driver 1.1.4
 # Package integration by toucheat. Android owns the hotspot and DHCP.
 # The USB guard keeps Android accessory requests away from supported adapters.
 export PATH=/sbin:/vendor/bin:/system/sbin:/system/bin:/system/xbin
@@ -154,14 +154,15 @@ guard_others() {
   done
 }
 
-USIG=; GHOT=0; GAT=0; BUSW=
+USIG=; GHOT=0; BUSW=; FORCE_USB=1
 guard() {
-  [ -f $ST/noguard ] && return 0
+  if [ -f "$ST/noguard" ]; then find_dongle; GHOT=0; return 0; fi
   _sig=; for _d in $USB_SYS/*; do case "${_d##*/}" in *:*) continue ;; esac; rd $_d/devnum; _sig="$_sig ${_d##*/}=$_r"; done
-  up
-  if [ "$_sig" != "$USIG" ]; then USIG=$_sig; GHOT=4; fi
-  if [ $GHOT -gt 0 ]; then GHOT=$((GHOT - 1)); elif [ $_up -lt $GAT ]; then return 0; fi
-  GAT=$((_up + 60))
+  if [ "$_sig" != "$USIG" ] || [ "$FORCE_USB" = 1 ]; then
+    USIG=$_sig; GHOT=4; FORCE_USB=0
+  fi
+  [ "$GHOT" -gt 0 ] || return 0
+  GHOT=$((GHOT - 1))
   find_dongle
   guard_bus || return 0
   guard_arm
@@ -170,15 +171,15 @@ guard() {
   guard_others
 }
 
-PSOUT=; PSAT=0; NL='
+PSOUT=; NL='
 '
 HOSTAPD=unknown
 psnow() {
-  up; PSOUT=$(ps 2>/dev/null); PSAT=$((_up + ${PS_GAP:-15}))
+  PSOUT=$(ps 2>/dev/null)
   nlive hostapd
   HOSTAPD=n; [ "$NLIVE" -eq 0 ] || HOSTAPD=y
 }
-psdue() { up; [ $_up -lt $PSAT ] && [ -n "$PSOUT" ] || psnow; }
+
 nlive() {   # NLIVE: processes named like $1 in PSOUT that aren't zombies; no fork
   NLIVE=0; case "$PSOUT" in *$1*) ;; *) return 0 ;; esac
   _ifs=$IFS; IFS=$NL
@@ -187,7 +188,7 @@ nlive() {   # NLIVE: processes named like $1 in PSOUT that aren't zombies; no fo
 }
 stock_busy() { psnow; [ "$HOSTAPD" = y ] && return 0; nlive wpa_supplicant; [ $NLIVE -gt 0 ]; }   # before insmod: always asked fresh
 
-APAT=0; APN=0
+DRV_AT=0; APAT=0; APN=0
 ours() {
   [ -d "$NET/$IFN/device/driver/module" ] || return 1
   rd "$NET/$IFN/ifindex"
@@ -197,19 +198,102 @@ ours() {
   [ "$_path" = "$SYSMOD/$MOD" ] || { return 1; }
   OWNIX="$IFN:$_r:$MOD"
 }
+WATCH=$APP/bin/usb-events
+WAIT_IP=0; READY_IF=; READY_USB=; AP_START=; AP_DONE=0; IP_TRIES=0; IP_AT=0
+# Only a new physical adapter enumeration AND a new interface can request iAP2.
+# The first ready interface, lease renewals and link flaps never trigger it.
+local_ip() {
+  if [ -x "$WATCH" ]; then
+    "$WATCH" ipv4 && return 0
+  fi
+  ip -4 addr show dev wlan0 2>/dev/null | while read -r _k _v _rest; do
+    [ "$_k" = inet ] || continue
+    case "$_v" in 0.0.0.0/*) continue ;; esac
+    echo "${_v%/*}"; break
+  done
+}
+projection_ready() {
+  [ -n "$DNUM" ] && [ "$DNEED" = "$MOD" ] || return 0
+  _key=$DBUS:$DNUM
+  # Confirm the USB parent when sysfs exposes it.
+  rd "$NET/$IFN/device/../devnum"
+  [ -z "$_r" ] || [ "$_r" = "$DNUM" ] || return 0
+  [ "$READY_IF" != "$LAST_IF" ] || return 0
+  if [ -z "$READY_IF" ] || [ "$READY_USB" = "$_key" ]; then
+    # Initial connection or virtual interface reset. No address lookup.
+    READY_IF=$LAST_IF; READY_USB=$_key
+    return 0
+  fi
+  # A new adapter enumeration and interface are both required.
+  WAIT_IP=1
+  if [ "$IP_AT" -gt 0 ] && [ "$_up" -ge "$IP_AT" ]; then
+    IP_AT=0; IP_TRIES=$((IP_TRIES-1))
+  fi
+  _ip=$(local_ip)
+  if [ -z "$_ip" ]; then
+    if [ "$IP_TRIES" -gt 0 ] && [ "$IP_AT" = 0 ]; then IP_AT=$((_up+1)); fi
+    return 0
+  fi
+  ours && [ "$_r" = "$LAST_IF" ] || return 0
+  READY_IF=$LAST_IF; READY_USB=$_key; WAIT_IP=0; IP_AT=0
+  log "wifi: wlan0 IPv4=$_ip ifindex=$LAST_IF"
+  log "wifi: USB replug, requesting CarPlay iAP2 once (ifindex=$LAST_IF)"
+  am broadcast -a android.tcc.iap2.debug.trigger --ei comp 5 >/dev/null 2>&1
+  log "wifi: iAP2 broadcast rc=$? (request only)"
+}
 native_tick() {
-  [ -n "$LAST_IF" ] || { APAT=0; APN=0; return 0; }
-  psdue
-  [ "$HOSTAPD" = y ] && { APN=0; return 0; }
-  up; [ "$_up" -ge "$APAT" ] || return 0
-  APAT=$((_up + 30))
-  [ "$APN" -lt 4 ] || return 0
+  [ -n "$LAST_IF" ] || return 0
+  # The two short deadlines only check the property, without launching Java.
+  if [ "$DRV_AT" -gt 0 ]; then
+    up
+    if [ "$_up" -ge "$DRV_AT" ]; then
+      DRV_AT=0
+      drvstat || return 0
+      if [ "$REPAIRED" = 0 ] && [ "$_up" -lt "$((AP_START+2))" ]; then
+        DRV_AT=$((AP_START+2))
+      fi
+    fi
+  fi
+  [ "$AP_DONE" != 2 ] || return 0
+  if [ "$AP_DONE" = 1 ] && [ "$READY_IF" = "$LAST_IF" ]; then return 0; fi
+  up
+  if [ "$AP_DONE" = 0 ]; then
+    [ "$APAT" -le "$_up" ] || return 0
+    psnow
+    if [ "$HOSTAPD" != y ]; then request_ap; fi
+    [ "$HOSTAPD" = y ] || return 0
+    AP_DONE=1; APAT=0; APN=0
+  fi
+  projection_ready
+}
+request_ap() {
+  # Absolute uptime prevents event bursts and listener restarts resetting the window.
+  up
+  [ -n "$AP_START" ] || AP_START=$_up
+  _age=$((_up - AP_START))
+  if [ "$_age" -ge 180 ]; then
+    APAT=0; AP_DONE=2
+    log "wifi: hotspot startup timed out after 180s ($APN attempts)"
+    return 0
+  elif [ "$_age" -lt 10 ]; then APAT=$((AP_START + 10))
+  elif [ "$_age" -lt 60 ]; then APAT=$((_up + 5))
+  else APAT=$((_up + 10)); fi
+  if [ "$APAT" -gt "$((AP_START+180))" ]; then APAT=$((AP_START+180)); fi
   for _jar in /data/nemesis/apps/wireless.projection/bin/nemap.jar /data/nemesis/packages/wireless.projection/bin/nemap.jar; do
     [ -f "$_jar" ] || continue
     [ "$CHECKED" = 1 ] || drvstat || return 0
     APN=$((APN + 1))
     _ans=$(CLASSPATH=$_jar app_process /system/bin NemAp up 2>&1)
     _rc=$?
+    if [ "$APN" = 1 ]; then
+      # Time from completion, including any app_process startup cost.
+      up
+      AP_START=$_up; DRV_AT=$((_up+1)); APAT=$((_up+10))
+      case "$_ans" in
+        *"no wifi service"*|*"no AP configuration"*|*"Exception"*) APAT=$((_up+2)) ;;
+      esac
+      [ "$_rc" = 0 ] || APAT=$((_up+2))
+    fi
     case "$_ans" in
       *"projection AP started"*) _result=start-request ;;
       *"no wifi service"*) _result=no-service ;;
@@ -221,8 +305,11 @@ native_tick() {
     log "wifi: NemAp up rc=$_rc attempt=$APN result=$_result"
     psnow; return 0
   done
-  [ "$APN" -ne 0 ] || log "wifi: Enable Wireless Features helper unavailable"
-  APN=1
+  if [ "$APN" = 0 ]; then
+    log "wifi: Enable Wireless Features helper unavailable"
+    APAT=$((AP_START+2))
+  fi
+  APN=$((APN+1))
 }
 say() { am broadcast -a com.hkmc.intent.action.TOAST -e com.hkmc.intent.extra.TOAST_MESSAGE "$1" --ez com.hkmc.intent.extra.TOAST_POPUPSHOWING true >/dev/null 2>&1; }
 untry() { rm -f $ST/try; sync & }
@@ -286,7 +373,7 @@ load() {
 
 _ds=unknown
 drvstat() {
-  CHECKED=1
+  CHECKED=1; REPAIRED=0
   _ds=$(getprop wlan.driver.status 2>/dev/null)
   _attempt=1
   while [ "$_ds" != ok ] && [ ! -f "$ST/noprop" ]; do
@@ -295,6 +382,7 @@ drvstat() {
     setprop wlan.driver.status ok 2>/dev/null
     _ds=$(getprop wlan.driver.status 2>/dev/null)
     if [ "$_ds" = ok ]; then
+      REPAIRED=1
       log "wlan.driver.status: '$_before' -> ok ($MOD holds $IFN, attempt=$_attempt)"
       return 0
     fi
@@ -318,12 +406,13 @@ snap() {
 }
 
 OTHER=; LAST_IF=
-# Check the property only for a new owned interface or an AP start attempt.
+# Reset startup deadlines on interface change or removal.
 interface_event() {
   CHECKED=0; _ix=
   if ours; then _ix=$_r; fi
   if [ "$LAST_IF" != "$_ix" ]; then
-    LAST_IF=$_ix; PSAT=0; APAT=0; APN=0; _ds=unknown
+    LAST_IF=$_ix; DRV_AT=0; APAT=0; APN=0; _ds=unknown
+    AP_START=; IP_TRIES=5; IP_AT=0; AP_DONE=0; WAIT_IP=0; HOSTAPD=unknown
     if [ -n "$_ix" ]; then drvstat 3 || LAST_IF=; fi
   fi
 }
@@ -335,10 +424,15 @@ round() {
     if [ -z "$DEV" ]; then
       cd_out
       [ "$WLAST" = nodongle ] || { log "waiting for a supported USB Wi-Fi dongle"; WLAST=nodongle; }
+      NEXT_LOAD=0; QUIET=0; WAITED=0
+    elif up; [ "$_up" -lt "${NEXT_LOAD:-0}" ]; then
+      : # A burst of notifications must not consume the startup waits.
     elif stock_busy && [ $WAITED -lt 60 ]; then
+      NEXT_LOAD=$((_up+1))
       QUIET=0; WAITED=$((WAITED + 1))
       [ "$WLAST" = busy ] || { log "stock Wi-Fi busy (hostapd/wpa_supplicant): waiting"; WLAST=busy; }
     else
+      NEXT_LOAD=$((_up+1))
       QUIET=$((QUIET + 1)); WAITED=$((WAITED + 1))
       if [ $QUIET -ge 2 ] || [ $WAITED -ge 60 ]; then
         if load; then LOADED=1; else LOADED=2; fi
@@ -353,20 +447,54 @@ round() {
   snap
   [ "$_snap" = "$LAST" ] || { log "$_snap"; LAST=$_snap; }
 }
-nap() {
-  NAP=3
-  if [ $LOADED = 0 ]; then
-    [ -z "$DEV" ] || NAP=1
-    _nn=1; while [ $_nn -lt $NAP ]; do sleep 1; guard; [ -z "$DEV" ] || return 0; _nn=$((_nn + 1)); done
-    sleep 1; return 0
-  fi
-  sleep $NAP & wait $!
+# No recurring watchdogs. Deadlines only cover discovery and unfinished startup.
+deadline() {
+  NAP=0; up
+  if [ "$GHOT" -gt 0 ] || { [ "$LOADED" = 0 ] && [ -n "$DEV" ]; }; then NAP=1; fi
+  for _at in "$APAT" "$IP_AT" "$DRV_AT"; do
+    [ "$_at" -gt 0 ] || continue
+    _left=$((_at - _up)); [ "$_left" -gt 0 ] || _left=1
+    if [ "$NAP" = 0 ] || [ "$_left" -lt "$NAP" ]; then NAP=$_left; fi
+  done
 }
-
+# Replace the listener and its sockets, preserving the in-flight AP and USB state.
+net_failure() {
+  FORCE_USB=1
+  if [ "$RETRIES" -ge 3 ]; then
+    EVENTS=0
+    log "driver: Netlink failed rc=$1 after 3 retries, 5s change detection fallback"
+    return 0
+  fi
+  RETRIES=$((RETRIES+1))
+  log "driver: Netlink failed rc=$1, retry $RETRIES/3"
+  sleep 1 & WAITER=$!; wait "$WAITER"; WAITER=
+  if [ -x "$WATCH" ] && "$WATCH" probe; then
+    exec "$WATCH" reopen "$0" "$UF" "$RF" "$RETRIES" "$LOADED" "$MOD" "$QUIET" "$WAITED" "$NEXT_LOAD" "$CDN" "$CDLAST" "$LAST_IF" "$READY_IF" "$READY_USB" "$AP_START" "$AP_DONE" "$APAT" "$APN" "$IP_TRIES" "$IP_AT" "$HOSTAPD" "$_ds" "$OTHER" "$WLAST" "$WAIT_IP" "$DRV_AT"
+  fi
+  EVENTS=2
+}
+nap() {
+  deadline
+  if [ "$EVENTS" = 2 ]; then net_failure unavailable; return 0; fi
+  if [ "$EVENTS" = 1 ]; then
+    "$WATCH" wait "$UF" "$RF" "${LAST_IF:-0}" "$NAP" "$WAIT_IP" &
+    WAITER=$!; wait "$WAITER"; _ev=$?; WAITER=
+    case "$_ev" in
+      0|11) ;;
+      10) FORCE_USB=1 ;;
+      12) FORCE_USB=1; log "driver: Netlink overflow, rescan" ;;
+      *) net_failure "$_ev"; return 0 ;;
+    esac
+    if [ "$RETRIES" -gt 0 ]; then log "driver: Netlink recovered after $RETRIES retries"; RETRIES=0; fi
+    return 0
+  fi
+  if [ "$NAP" = 0 ] || [ "$NAP" -gt 5 ]; then NAP=5; fi
+  sleep "$NAP" & WAITER=$!; wait "$WAITER"; WAITER=
+}
 boot_policy() {
   SKIP=0
   rm -f "$ST/notice"
-  rd "/dev/.$ID.1021-install"
+  rd "/dev/.$ID.1104-install"
   if [ "$_r" = "$BID" ] && [ "$BID" != none ] && ! loaded_mod; then
     SKIP=1
     echo "Installation complete. Connect the Wi-Fi adapter and restart the head unit." > "$ST/notice"
@@ -420,24 +548,65 @@ main() {
   [ ! -L "$ST" ] && mkdir -p "$ST" && chmod 700 "$ST" || exit 1
   bid
   pick "$MOD"
-  log "toucheat 1.0.21 starting on $IFN"
-  trap 'exit 0' TERM
+  [ "$EVENTS" != 0 ] || log "toucheat 1.1.4 starting on $IFN"
+  trap '[ -z "$WAITER" ] || kill "$WAITER" 2>/dev/null; exit 0' TERM INT
   if ! check_target "$PROC"; then
     echo "$problem" > "$ST/notice"
     log "driver: $problem"
     while :; do sleep 3600; done
   fi
-  log "driver: kernel=$kernel arch=${machine:-unknown} board=${board:-unknown}"
-  boot_policy
-  until [ "$(getprop sys.boot_completed 2>/dev/null)" = 1 ]; do guard; sleep 1; done
-  log "Android is up"
-  if [ -s "$ST/notice" ]; then
-    rd "$ST/notice"
-    say "$_r" &
+  [ "$EVENTS" != 0 ] || log "driver: kernel=$kernel arch=${machine:-unknown} board=${board:-unknown}"
+  if [ "$RESUMED" = 1 ]; then
+    # Do not reset startup timers or request another session on recovery.
+    RETRIES=$1; shift
+    LOADED=$1; shift
+    MOD=$1; shift
+    QUIET=$1; shift
+    WAITED=$1; shift
+    NEXT_LOAD=$1; shift
+    CDN=$1; shift
+    CDLAST=$1; shift
+    LAST_IF=$1; shift
+    READY_IF=$1; shift
+    READY_USB=$1; shift
+    AP_START=$1; shift
+    AP_DONE=$1; shift
+    APAT=$1; shift
+    APN=$1; shift
+    IP_TRIES=$1; shift
+    IP_AT=$1; shift
+    HOSTAPD=$1; shift
+    _ds=$1; shift
+    OTHER=$1; shift
+    WLAST=$1; shift
+    WAIT_IP=$1; shift
+    DRV_AT=$1; shift
+    LAST=; FORCE_USB=1
+  else
+    if [ "$EVENTS" = 0 ]; then
+      boot_policy
+      until [ "$(getprop sys.boot_completed 2>/dev/null)" = 1 ]; do guard; sleep 1; done
+      log "Android is up"
+      # Subscribe after boot, before the first full scan. Preserve the
+      # install/interrupted-load decision across the helper's exec.
+      if [ -x "$WATCH" ] && "$WATCH" probe; then
+        export SKIP
+        exec "$WATCH" start "$0"
+      fi
+      EVENTS=2
+    fi
+    FORCE_USB=1
+    if [ -s "$ST/notice" ]; then
+      rd "$ST/notice"
+      say "$_r" &
+    fi
+    LOADED=0; [ $SKIP = 1 ] && LOADED=2
+    loaded_mod && LOADED=1 && log "driver: $MOD already loaded (service restarted)"
+    QUIET=0; WAITED=0; LAST=; WLAST=
   fi
-  LOADED=0; [ $SKIP = 1 ] && LOADED=2
-  loaded_mod && LOADED=1 && log "driver: $MOD already loaded (service restarted)"
-  QUIET=0; WAITED=0; LAST=; WLAST=
+  if [ "$EVENTS" = 1 ]; then log "driver: Netlink USB + wlan0 active"
+  elif [ "$EVENTS" = 2 ] && [ "$RETRIES" -ge 3 ]; then net_failure subscribe
+  fi
   while :; do
     round
     nap
@@ -445,4 +614,13 @@ main() {
 }
 
 loaded_mod || pick 88x2bu
-[ "$TOUCHEAT_TEST_LIB" = 1 ] || main
+EVENTS=0; RETRIES=0; RESUMED=0; UF=-1; RF=-1
+if [ "$TOUCHEAT_TEST_LIB" != 1 ]; then
+  case "$1" in
+    --events|--resume)
+      if [ "$1" = --resume ]; then RESUMED=1; fi
+      UF=$2; RF=$3; shift 3
+      if [ "$UF" -ge 6 ] && [ "$RF" -ge 6 ]; then EVENTS=1; else EVENTS=2; fi ;;
+  esac
+  main "$@"
+fi

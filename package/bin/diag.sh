@@ -1,6 +1,6 @@
 #!/system/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
-# Updated by toucheat on 2027-01-01 for 1.0.21 with on-demand diagnostics.
+# Updated by toucheat on 2027-01-01 for 1.1.4 with on-demand diagnostics.
 # Modified by toucheat on 2026-12-31 from neev-c5g BlackR 0.1.14 for stock hotspot support.
 export PATH=/sbin:/vendor/bin:/system/sbin:/system/bin:/system/xbin
 ID=toucheat.wifi.dongle.driver
@@ -48,7 +48,7 @@ xstatus() {
   echo "$_line"
 }
 status() {
-  echo "USB Wi-Fi Dongle Driver 1.0.21"
+  echo "USB Wi-Fi Dongle Driver 1.1.4"
   echo "Created by toucheat"
   echo "$(date)"
   read -r kernel 2>/dev/null < /proc/sys/kernel/osrelease || kernel=unknown
@@ -64,6 +64,13 @@ status() {
     break
   done
   if [ -d "$NET/$IFN" ]; then
+    addr=$(/data/nemesis/apps/$ID/bin/usb-events ipv4 2>/dev/null)
+    if [ -z "$addr" ]; then
+      addr=$(ip -4 addr show dev wlan0 2>/dev/null | while read -r k v rest; do
+        [ "$k" = inet ] && { echo "${v%/*}"; break; }
+      done)
+    fi
+    echo "wlan0 IPv4: ${addr:-none or unavailable}"
     xstatus
   else
     echo "wlan0 absent. Live network details unavailable. See dongle.log for earlier events."
@@ -76,7 +83,7 @@ save_report() {
   {
     for f in /data/nemesis/logs/$ID/*.log; do
       [ -f "$f" ] || continue
-      grep -e 'wlan.driver.status:' -e 'wifi:' -e 'driver:' -e 'hostapd=' -e 'toucheat 1.0.' "$f"
+      grep -e 'wlan.driver.status:' -e 'wifi:' -e 'driver:' -e 'hostapd=' -e 'toucheat 1.' "$f"
       [ $? -le 1 ] || return 1
     done
     echo "End of driver report"
