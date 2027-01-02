@@ -1,5 +1,5 @@
 NEMESIS Stock USB Wi-Fi Dongle Driver
-Version 1.0.19  /  Created by toucheat
+Version 1.0.20  /  Created by toucheat
 
 This package adds a supported USB adapter as wlan0. Android manages the
 hotspot and assigns IP addresses. The driver loads at startup and uses
@@ -23,7 +23,7 @@ Use a system without an existing wlan0. Wireless projection requires
 compatible phone projection software. The tested setup used Enable
 Wireless Features and Wireless CarPlay and Improved Android Auto.
 
-On Korean firmware (KOR), version 1.0.19 sets the 8851bu country code
+On Korean firmware (KOR), version 1.0.20 sets the 8851bu country code
 to KR. Other or unknown firmware regions use driver defaults.
 
 Installation

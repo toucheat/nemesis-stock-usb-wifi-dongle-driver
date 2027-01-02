@@ -9,7 +9,7 @@ uname(){ echo armv7l; }
 echo 22 > "$PROC/uptime";echo first > "$PROC/sys/kernel/random/boot_id"
 echo 0bda > "$USB_SYS/4-1/idVendor";echo b831 > "$USB_SYS/4-1/idProduct";echo 4 > "$USB_SYS/4-1/busnum";echo 3 > "$USB_SYS/4-1/devnum"
 touch "$T/helpers/nemap.jar" "$PROC/net/arp" "$PROC/net/route"
-sed -e "s@/data/nemesis/apps/wireless.projection/bin/nemap.jar@$T/helpers/nemap.jar@g;s@/dev/\.\$ID.1019-install@$T/dev/.\$ID.1019-install@g" package/svc/dongle.sh > "$T/mock"
+sed -e "s@/data/nemesis/apps/wireless.projection/bin/nemap.jar@$T/helpers/nemap.jar@g;s@/dev/\.\$ID.1020-install@$T/dev/.\$ID.1020-install@g" package/svc/dongle.sh > "$T/mock"
 orig=$PATH; . "$T/mock";export PATH=$orig
 fail(){ echo FAIL "$1";exit 1; }
 sync(){ :; }
@@ -41,7 +41,7 @@ for TEST_BOARD in '' alternate tcc803x-extra; do
 done
 echo 'PASS missing and unsupported platforms'
 TEST_BOARD=tcc803x
-echo first > "$T/dev/.$ID.1019-install"
+echo first > "$T/dev/.$ID.1020-install"
 ( main )
 [ -e "$ST/notice" ] && [ ! -f "$T/args" ] || fail deferred
 echo second > "$PROC/sys/kernel/random/boot_id"

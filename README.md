@@ -2,7 +2,7 @@
 
 Wi-Fi가 내장되지 않은 현대·기아 Gen5W 차량에서 USB Wi-Fi 동글로 무선 Android Auto와 Apple CarPlay를 사용할 수 있도록 돕는 NEMESIS 드라이버입니다.
 
-**[v1.0.19 USB 설치 파일 다운로드](https://github.com/toucheat/nemesis-stock-usb-wifi-dongle-driver/releases/download/v1.0.19/NEMESIS-Stock-USB-WiFi-Dongle-Driver-1.0.19-USB.zip)** · [버전별 변경 내역](https://github.com/toucheat/nemesis-stock-usb-wifi-dongle-driver/releases)
+**[v1.0.20 USB 설치 파일 다운로드](https://github.com/toucheat/nemesis-stock-usb-wifi-dongle-driver/releases/download/v1.0.20/NEMESIS-Stock-USB-WiFi-Dongle-Driver-1.0.20-USB.zip)** · [버전별 변경 내역](https://github.com/toucheat/nemesis-stock-usb-wifi-dongle-driver/releases)
 
 **v1.0.19 실차 테스트 성공** — 테스트 차량에서 정상 작동을 확인했습니다. 차량의 펌웨어와 동글의 USB ID에 따라 호환 여부가 달라질 수 있습니다.
 
