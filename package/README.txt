@@ -1,4 +1,4 @@
-NEMESIS Stock USB Wi-Fi Dongle Driver
+USB Wi-Fi Dongle Driver
 Version 1.0.20  /  Created by toucheat
 
 This package adds a supported USB adapter as wlan0. Android manages the

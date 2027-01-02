@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Updated by toucheat on 2027-01-01 for 1.0.20 with on-demand diagnostics.
 # Modified by toucheat on 2026-12-31 from neev-c5g BlackR 0.1.14 for stock hotspot support.
-# NEMESIS Stock USB Wi-Fi Dongle Driver 1.0.20
+# USB Wi-Fi Dongle Driver 1.0.20
 # Package integration by toucheat. Android owns the hotspot and DHCP.
 # The USB guard keeps Android accessory requests away from supported adapters.
 export PATH=/sbin:/vendor/bin:/system/sbin:/system/bin:/system/xbin

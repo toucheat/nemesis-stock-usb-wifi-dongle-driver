@@ -66,7 +66,7 @@ def build(path,kp):
                      entry: inner})
     OUT.mkdir(exist_ok=True)
     for name, data in [(f"{ID}-{VERSION}.zip", inner),
-                       (f"NEMESIS-Stock-USB-WiFi-Dongle-Driver-{VERSION}-USB.zip", outer)]:
+                       (f"USB-WiFi-Dongle-Driver-{VERSION}-USB.zip", outer)]:
         (OUT / name).write_bytes(data)
         print(hashlib.sha256(data).hexdigest(), name)
 

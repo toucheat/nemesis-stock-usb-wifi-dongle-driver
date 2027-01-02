@@ -48,7 +48,7 @@ xstatus() {
   echo "$_line"
 }
 status() {
-  echo "NEMESIS Stock USB Wi-Fi Dongle Driver 1.0.20"
+  echo "USB Wi-Fi Dongle Driver 1.0.20"
   echo "Created by toucheat"
   echo "$(date)"
   read -r kernel 2>/dev/null < /proc/sys/kernel/osrelease || kernel=unknown

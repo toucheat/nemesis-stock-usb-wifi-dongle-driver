@@ -2,7 +2,7 @@
 ; Modified by toucheat on 2026-12-31 from neev-c5g BlackR 0.1.14 under GPL-2.0-only
 version=1.1
 id=toucheat.wifi.dongle.driver
-name=NEMESIS Stock USB Wi-Fi Dongle Driver
+name=USB Wi-Fi Dongle Driver
 favicon=files/icon.png
 type=service,application
 package-version=1.0.20
